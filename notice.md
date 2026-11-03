@@ -1,0 +1,29 @@
+# 整合决策与注意事项
+
+## 2026-11-03
+
+- fetch 后发现 `origin/opensource` 已推进到 `53951732`；PR HEAD `252b5559` 是它的祖先。新分支仍按要求从 PR HEAD 创建，然后 fast-forward 到最新 opensource。
+- practice 工作树包含大量生成文章文件的换行/频次变化，以及旧 bundles。快照完整保留这些差异，但迁移阶段不会复制旧 bundles。
+- practice 从分叉点到 HEAD 的已提交差异包含个人导出记录。该内容只存在本地取证 patch 中，不作为功能或内容迁入整合分支。
+- 本地 snapshot patch 与归档被忽略；只提交说明和校验清单。
+- 8081 与正式数据库为禁用目标。任何服务测试必须显式使用新的端口和整合目录内数据库。
+- 本地服务默认端口改为 `18081`，并硬拒绝 `8081`；阅读页在 `8081` 也默认禁用 SQLite backend。
+- 新版已经删除旧 `PracticeRecordAPI`/`BackupAPI` 全局层。初步移植后静态守卫证实它们会重新引入 v1 数据入口，因此最终不保留；记录读写使用 `AppData.practice`，磁盘镜像使用 `SqlitePracticeBackend` + `SqlitePracticeSync`，备份恢复继续使用新版 `AppData.backups`/`ExternalBackupService`。
+- SQLite 启动同步按记录 ID 合并 AppData 与 SQLite，较新的 `updatedAt`/`wrongReasonUpdatedAt` 胜出；之后监听 AppData 提交并镜像到 SQLite。正式 8081 不启用该同步。
+- 错因保存进入 AppData v2 annotation 层，支持多分类、备注、更新时间；做题结果页、回放、历史详情、Markdown/CSV 与完整错题 JSON 都读取同一字段。
+- 未覆盖新版的冲突较大的旧页面文件（`main.js`、`legacyViewBundle.js`、`examSessionMixin.js`、整页 unified reading）没有整体覆盖，只迁入可验证的源级功能。
+- 词表、二次高亮、频次筛选、随机高频组卷在新版已有更新实现，保持新版；仅补入独有的 CSV/错题导出和剑十固定套题入口。
+- CSV 导出最初沿用了 practice 的 `exam_index/window.examIndex` 兼容读取；最终复查时已改为新版 `resolveActiveLibraryIndex()`，本次迁入源码不再触发 v2 唯一入口守卫。
+
+## 内容去重
+
+- 实际新增：`c10-test1-p2`、`c10-test1-p3`、`c10-test2-p2`、`c10-test3-p1`、`c10-test3-p3`、`c10-test4-p1`、`c10-test4-p2`、`p1-high-249`。
+- 剑十重复文章改用新版 ID：`p1-low-11`、`p1-high-01`、`p3-medium-154`、`p2-low-64`、`p3-low-59`。
+- 未迁入重复/近重复：`p2-medium-246`（与新版 `p2-medium-245` 相同）、`p3-high-250`（与新版 `p3-medium-248` 高度相同）。
+- 每篇新增内容带 `zyzPassageId`；同 ID 已存在时 manifest 不覆盖新版条目。
+
+## 已知环境限制
+
+- Node/Python Playwright 未安装；应用内浏览器又被当前桌面信任策略拒绝。因此真实点击、刷新 IndexedDB 和视觉检查未执行，不能标成已通过。
+- 全库 explanation quality 脚本仍报告新版基线已有的非 PDF 来源、缺失解析和答案不一致；本次没有批量修改这些上游存量问题。新增内容由独立 manifest/注册测试覆盖。
+- 全库 v2 唯一入口守卫仍命中新版基线的 8 处源码：`bookshelfView.js` 2 处、`appData.js` 5 处、`readingViewCache.js` 1 处；本次新增的旧 v1 API 文件已全部清退，整合源码没有新增命中。

@@ -45,7 +45,7 @@
     }
 
     function calculate(exams) {
-        const normalized = normalizeExams(exams);
+        const normalized = normalizeExams(exams).filter((exam) => !exam || exam.hidden !== true);
         const reading = createCategoryMap(READING_CATEGORIES, 'reading');
         const listening = createCategoryMap(LISTENING_CATEGORIES, 'listening');
         const readingUnknownEntries = [];

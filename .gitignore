@@ -60,6 +60,11 @@ node_modules
 __pycache__/
 .playwright-mcp/
 
+# Integration source snapshots are local evidence; keep only their manifests in Git.
+/integration-snapshots/**/*.patch
+/integration-snapshots/**/*.tar.gz
+/.test-data/
+
 # Local intensive-reading Computer Use acceptance artifacts
 /developer/doc/Intensive-Reading-Computer-Use-Evidence/
 /developer/doc/Intensive-Reading-Computer-Use-GitHub-Comment.md

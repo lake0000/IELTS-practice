@@ -346,6 +346,52 @@
                 return false;
             }
         },
+        async startCambridge10Suite(testNumber) {
+            const suiteMap = global.__CAMBRIDGE_10_SUITES__ || {};
+            const key = String(Number(testNumber));
+            const ids = Array.isArray(suiteMap[key]) ? suiteMap[key] : [];
+            if (ids.length !== 3) {
+                window.showMessage && window.showMessage('剑十套题配置不完整，暂时无法启动。', 'warning');
+                return false;
+            }
+
+            try {
+                if (!this._suiteModeReady) this.initializeSuiteMode();
+                await this._ensureSuiteRecoveryReady();
+                if (this._suiteRecoveryAmbiguous === true) {
+                    window.showMessage && window.showMessage('存在多个未完成套题，请先处理恢复记录。', 'warning');
+                    return false;
+                }
+                if (this.currentSuiteSession && ['active', 'initializing', 'finalizing'].includes(this.currentSuiteSession.status)) {
+                    window.showMessage && window.showMessage('套题练习正在进行中，请先完成或放弃当前套题。', 'warning');
+                    return false;
+                }
+                if (typeof this.openExam !== 'function') {
+                    window.showMessage && window.showMessage('当前版本暂不支持套题练习自动打开题目。', 'error');
+                    return false;
+                }
+                const index = await this._fetchSuiteExamIndex();
+                const sequence = ids.map((id) => {
+                    const exam = index.find((item) => String(item && (item.id || item.examId)) === String(id));
+                    return exam ? { examId: id, exam } : null;
+                }).filter(Boolean);
+                if (sequence.length !== ids.length) {
+                    window.showMessage && window.showMessage('剑十题目数据尚未加载完整，请刷新后重试。', 'warning');
+                    return false;
+                }
+                return await this._launchSuiteSessionFromSequence(sequence, {
+                    flowMode: 'simulation',
+                    frequencyScope: 'cambridge10',
+                    suiteWindowName: 'ielts-cambridge10-suite-tab',
+                    launchLabel: `剑十 Test ${key}`
+                });
+            } catch (error) {
+                console.error('[SuitePractice] 剑十启动失败:', error);
+                window.showMessage && window.showMessage('剑十套题启动失败，请稍后重试。', 'error');
+                return false;
+            }
+        },
+
         async handleSuitePracticeComplete(examId, data, sourceWindow = null) {
             const multiSuiteBaseExamId = data?.suiteId ? this._extractBaseExamId(examId) : null;
             const failureSession = () => multiSuiteBaseExamId

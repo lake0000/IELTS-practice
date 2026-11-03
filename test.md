@@ -1,0 +1,40 @@
+# 整合测试记录
+
+## 必测回归
+
+- [x] 单篇判题（单选、多选、回放及结果顺序自动测试）。
+- [x] P1/P2/P3 套题切换、子篇记录、恢复状态机自动测试。
+- [x] 错因多选数据、增量保存、回放回填（VM + SQLite HTTP）。
+- [x] SQLite 进程重读与 AppData v2 持久化契约。
+- [x] 历史记录落库、0 分/未知分处理及重复提交状态机。
+- [x] 历史详情、Markdown、CSV 与完整错题 JSON 导出。
+- [x] 频次筛选与随机组卷既有回归测试。
+- [x] 词表与二次高亮既有回归测试。
+- [x] AppData v2 备份/恢复与站点重置既有回归测试。
+- [ ] 真实浏览器点击、刷新后 UI 回填与视觉检查（环境阻塞）。
+
+## 环境隔离
+
+- 禁止端口：`8081`。
+- 测试端口：`18081`。
+- 测试数据库：`E:\creator\open_source\zyz\IELTS-practice-integration\.test-data\browser-regression\practice-test.sqlite3`。
+- 服务端和前端均有 `8081` 防护；显式尝试启动 `--port 8081` 已被拒绝。
+
+## 已执行
+
+| 日期 | 命令/检查 | 结果 |
+| --- | --- | --- |
+| 2026-11-03 | 远程 fetch 与祖先关系检查 | 通过；main → PR，PR → 最新 opensource |
+| 2026-11-03 | practice 只读快照与 SHA-256 | 通过；2 个 binary patch、43 个未跟踪文件归档 |
+| 2026-11-03 | `node scripts/build-bundles.mjs` + `--check` | 通过；18 个 bundle/入口产物统一重建，8 个上游存量符号冲突仍为非阻断告警 |
+| 2026-11-03 | SQLite JS backend 测试 | 通过；list/save/get/replace/export/meta、错因时间合并及 8081 隔离共 7 项 |
+| 2026-11-03 | SQLite Python HTTP 测试 | 通过；状态、记录、摘要、meta、错因更新、404 与完整错题导出 |
+| 2026-11-03 | 隔离服务实际 HTTP 回归 | 通过；首页、做题页及新增资源均 200；多错因保存后 GET 回填，完整错题导出 1 条 |
+| 2026-11-03 | `integrationContent.test.js` | 通过；8 篇独有内容、8 份解析、4 套剑十去重映射与稳定 ID |
+| 2026-11-03 | 错因/历史/导出窄测试 | 通过；annotation、answer comparison 14/14、Markdown 4/4、replay 8/8、结果顺序 3/3 |
+| 2026-11-03 | 套题回归组 | 通过；flow、regression、v2 recovery、review answers、preference、storage fallback、inline fallback、submit self-close |
+| 2026-11-03 | AppData/词表/筛题回归 | 通过；AppData 62 项、VocabStore 20/20、BrowseController、BrowsePreferences 10/10 |
+| 2026-11-03 | reading data integrity | 通过；240 个 `p*` 文件无阻断重复、解析失败或 PDF 引用错误；剑十另由 integration content 测试覆盖 |
+| 2026-11-03 | 全库 static suite | 部分失败；v1 文件清退、bundle 同步、AppData、套题、词表、数据完整性等通过；失败项为缺 Playwright，以及新版基线仍存在的 8 个源码守卫命中，详见 `notice.md` |
+| 2026-11-03 | CSV 导出 v2 收敛复查 | 通过；移除 `exam_index/window.examIndex` 兼容入口，改用 `resolveActiveLibraryIndex()`；静态守卫不再命中本次迁移源码 |
+| 2026-11-03 | 应用内浏览器真实点击 | 未执行；浏览器连接被桌面信任策略拒绝，非页面断言失败 |

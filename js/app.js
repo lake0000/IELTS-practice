@@ -1326,6 +1326,25 @@ class ExamSystemApp {
                             }
                         });
                     },
+                    onStartCambridge10(testNumber) {
+                        const ensureSuiteReady = window.AppEntry && typeof window.AppEntry.ensureSessionSuiteReady === 'function'
+                            ? window.AppEntry.ensureSessionSuiteReady()
+                            : Promise.resolve();
+                        Promise.resolve(ensureSuiteReady).then(() => {
+                            if (window.app && typeof window.app.startCambridge10Suite === 'function') {
+                                return window.app.startCambridge10Suite(testNumber);
+                            }
+                            if (typeof window.showMessage === 'function') {
+                                window.showMessage('剑十套题模块未就绪', 'warning');
+                            }
+                            return undefined;
+                        }).catch((error) => {
+                            console.error('[App] 剑十套题模块加载失败:', error);
+                            if (typeof window.showMessage === 'function') {
+                                window.showMessage('剑十套题模块加载失败，请稍后重试', 'error');
+                            }
+                        });
+                    },
                     onStartEndless() {
                         if (window.AppActions && typeof window.AppActions.startEndlessPractice === 'function') {
                             Promise.resolve(window.AppActions.startEndlessPractice()).catch((error) => {

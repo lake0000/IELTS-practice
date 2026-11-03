@@ -230,6 +230,15 @@
             return null;
         }
 
+        // A multi-selection snapshot cannot be graded as correct merely because
+        // it contains the single expected token. Partial-credit decisions must
+        // come from a matching stored submission verdict instead.
+        const userTokens = [].concat(userInfo.normalized).flatMap(value => String(value).split(/\s*[,;|]\s*/)).filter(Boolean);
+        const correctTokens = [].concat(correctInfo.normalized).flatMap(value => String(value).split(/\s*[,;|]\s*/)).filter(Boolean);
+        if (userTokens.length > 1 && correctTokens.length === 1) {
+            return false;
+        }
+
         const core = getAnswerMatchCore();
         if (core && typeof core.compareAnswers === 'function') {
             return core.compareAnswers(userInfo.normalized, correctInfo.normalized) === true;
@@ -292,6 +301,60 @@
                 if (value != null) {
                     result[key] = value;
                 }
+            }
+        });
+        return result;
+    }
+
+    function extractFromAnswerList(answers, selector) {
+        if (!Array.isArray(answers)) {
+            return {};
+        }
+        const result = {};
+        answers.forEach(entry => {
+            if (!entry || typeof entry !== 'object') {
+                return;
+            }
+            const key = entry.questionId ?? entry.id ?? entry.key;
+            const strKey = key == null ? '' : String(key).trim();
+            if (!strKey) {
+                return;
+            }
+            const value = selector(entry);
+            if (value != null) {
+                result[strKey] = value;
+            }
+        });
+        return result;
+    }
+
+    function extractBooleanResultMap(source) {
+        if (!source || typeof source !== 'object') {
+            return {};
+        }
+        const result = {};
+        Object.keys(source).forEach(key => {
+            const entry = source[key];
+            if (entry && typeof entry === 'object' && typeof entry.isCorrect === 'boolean') {
+                result[key] = entry.isCorrect;
+            }
+        });
+        return result;
+    }
+
+    function extractWrongReasonMap(source) {
+        if (!source || typeof source !== 'object') {
+            return {};
+        }
+        const result = {};
+        Object.keys(source).forEach(key => {
+            const entry = source[key];
+            if (!entry || typeof entry !== 'object') {
+                return;
+            }
+            const reason = entry.wrongReason || entry.wrongReasonNote || entry.errorReason || null;
+            if (reason) {
+                result[key] = reason;
             }
         });
         return result;
@@ -403,7 +466,9 @@
         // Preserve submission grading only for the final displayed answer snapshot,
         // including any letter-to-number alignment. Legacy rows still recompute.
         const storedCorrect = resolveStoredCorrect(entry);
-        const recomputedCorrect = answersMatch(entry.userInfo, entry.correctInfo);
+        const recomputedCorrect = entry.correctnessCandidates.length > 0
+            ? matchesAnswerSnapshot(entry.userAnswer, entry.correctInfo)
+            : answersMatch(entry.userInfo, entry.correctInfo);
         const isCorrect = typeof storedCorrect === 'boolean'
             ? storedCorrect
             : recomputedCorrect;
@@ -417,7 +482,8 @@
             correctAnswer: correctDisplay,
             isCorrect,
             hasUserAnswer: entry.hasUserAnswer,
-            hasCorrectAnswer: entry.hasCorrectAnswer
+            hasCorrectAnswer: entry.hasCorrectAnswer,
+            wrongReason: entry.wrongReason || null
         };
     }
 
@@ -426,18 +492,33 @@
             return [];
         }
 
+        const detailSources = [
+            record.answerDetails,
+            record.realData && record.realData.answerDetails,
+            record.rawData && record.rawData.answerDetails,
+            record.scoreInfo && record.scoreInfo.details,
+            record.realData && record.realData.scoreInfo && record.realData.scoreInfo.details,
+            record.rawData && record.rawData.scoreInfo && record.rawData.scoreInfo.details
+        ].filter(Boolean);
+
         const comparisonSources = [
             record.answerComparison,
-            record.realData && record.realData.answerComparison
+            record.realData && record.realData.answerComparison,
+            record.rawData && record.rawData.answerComparison,
+            ...detailSources
         ].filter(Boolean);
 
         const userSources = [
             extractFromComparison(record.answerComparison, entry => entry.userAnswer ?? entry.user ?? entry.answer),
             extractFromComparison(record.realData && record.realData.answerComparison, entry => entry.userAnswer ?? entry.user ?? entry.answer),
+            extractFromComparison(record.rawData && record.rawData.answerComparison, entry => entry.userAnswer ?? entry.user ?? entry.answer),
             record.answers,
             record.realData && record.realData.answers,
-            extractFromDetails(record.scoreInfo && record.scoreInfo.details, entry => entry.userAnswer ?? entry.user),
-            extractFromDetails(record.realData && record.realData.scoreInfo && record.realData.scoreInfo.details, entry => entry.userAnswer ?? entry.user)
+            record.rawData && record.rawData.answers,
+            extractFromAnswerList(record.answers, entry => entry.answer ?? entry.userAnswer ?? entry.user),
+            extractFromAnswerList(record.realData && record.realData.answers, entry => entry.answer ?? entry.userAnswer ?? entry.user),
+            extractFromAnswerList(record.rawData && record.rawData.answers, entry => entry.answer ?? entry.userAnswer ?? entry.user),
+            ...detailSources.map(source => extractFromDetails(source, entry => entry.userAnswer ?? entry.user ?? entry.answer))
         ].filter(Boolean);
 
         const coreContracts = getPracticeCoreContracts();
@@ -448,6 +529,18 @@
 
         const comparisonMap = mergeSourceMaps(comparisonSources);
         const userMap = mergeSourceMaps(userSources);
+        const storedResultMap = mergeSourceMaps([
+            ...detailSources.map(extractBooleanResultMap)
+        ]);
+        const wrongReasonMap = mergeSourceMaps([
+            record.wrongReasons,
+            record.realData && record.realData.wrongReasons,
+            record.rawData && record.rawData.wrongReasons,
+            ...detailSources.map(extractWrongReasonMap),
+            extractWrongReasonMap(record.answerComparison),
+            extractWrongReasonMap(record.realData && record.realData.answerComparison),
+            extractWrongReasonMap(record.rawData && record.rawData.answerComparison)
+        ]);
 
         // Keep candidates in source order so missing or stale verdicts cannot hide
         // a valid boolean in a later source. Display-generated flags are not grades.
@@ -490,7 +583,9 @@
         const allKeys = new Set([
             ...Object.keys(comparisonMap),
             ...Object.keys(userMap),
-            ...Object.keys(correctMap)
+            ...Object.keys(correctMap),
+            ...Object.keys(storedResultMap),
+            ...Object.keys(wrongReasonMap)
         ]);
 
         const entryMap = {};
@@ -515,6 +610,7 @@
                     hasUserAnswer: false,
                     hasCorrectAnswer: false,
                     correctnessCandidates: (correctnessMap.get(keyInfo.canonicalKey) || []).slice(),
+                    wrongReason: null,
                     userInfo: { display: null, normalized: null },
                     correctInfo: { display: null, normalized: null }
                 };
@@ -557,8 +653,18 @@
                 entry.correctInfo = correctInfo;
             }
 
-            if ((!entry.hasUserAnswer || !entry.hasCorrectAnswer) && comparisonMap[keyInfo.originalKey]) {
-                const fromComparison = comparisonMap[keyInfo.originalKey];
+            const storedIsCorrect = lookupAnswer(storedResultMap, lookupKeys);
+            if (typeof storedIsCorrect === 'boolean' && typeof entry.storedIsCorrect !== 'boolean') {
+                entry.storedIsCorrect = storedIsCorrect;
+            }
+
+            const wrongReason = lookupAnswer(wrongReasonMap, lookupKeys);
+            if (wrongReason && !entry.wrongReason) {
+                entry.wrongReason = wrongReason;
+            }
+
+            const fromComparison = lookupAnswer(comparisonMap, lookupKeys);
+            if ((!entry.hasUserAnswer || !entry.hasCorrectAnswer || typeof entry.storedIsCorrect !== 'boolean' || !entry.wrongReason) && fromComparison) {
                 if (fromComparison && typeof fromComparison === 'object') {
                     if (!entry.hasUserAnswer && (fromComparison.userAnswer || fromComparison.user || fromComparison.answer)) {
                         const compUserInfo = normalizeForComparison(fromComparison.userAnswer ?? fromComparison.user ?? fromComparison.answer);
@@ -575,6 +681,12 @@
                             entry.hasCorrectAnswer = true;
                         }
                         entry.correctInfo = compCorrectInfo;
+                    }
+                    if (typeof fromComparison.isCorrect === 'boolean' && typeof entry.storedIsCorrect !== 'boolean') {
+                        entry.storedIsCorrect = fromComparison.isCorrect;
+                    }
+                    if (!entry.wrongReason && (fromComparison.wrongReason || fromComparison.wrongReasonNote || fromComparison.errorReason)) {
+                        entry.wrongReason = fromComparison.wrongReason || fromComparison.wrongReasonNote || fromComparison.errorReason;
                     }
                 }
             }

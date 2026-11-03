@@ -49,6 +49,10 @@
         'true_false_not_given',
         'yes_no_not_given'
     ]);
+    const WRONG_REASON_OPTIONS = [
+        '定位错误', '同义替换没看出', '题干理解错误', '原文理解错误', '答案格式错误',
+        '粗心漏看', '时间不够', '思路错误', '单词不认识', '其他'
+    ];
     const PART_ORDER = ['p1', 'p2', 'p3'];
     const navStatus = new Map();
     const scriptCache = new Map();
@@ -169,7 +173,10 @@
         parentOriginIsOpaque: false,
         windowSessionToken: '',
         windowSessionIssuedAtMs: 0,
-        windowSessionGeneration: 0
+        windowSessionGeneration: 0,
+        wrongReasonDirtyIds: new Set(),
+        wrongReasonSavingIds: new Set(),
+        wrongReasonUnloadGuardInstalled: false
     };
 
     let diagnosticTransport = null;
@@ -5818,8 +5825,158 @@
         });
     }
 
+    function normalizeWrongReason(value) {
+        const source = value && typeof value === 'object' ? value : { category: value };
+        const categories = [];
+        const add = (item) => {
+            const normalized = String(item || '').trim();
+            if (normalized && !categories.includes(normalized)) categories.push(normalized);
+        };
+        (Array.isArray(source.categories) ? source.categories : []).forEach(add);
+        add(source.category);
+        add(source.reason);
+        const note = String(source.note ?? source.detail ?? source.text ?? '').trim();
+        if (!categories.length && !note) return null;
+        return { category: categories[0] || '', categories, note, updatedAt: source.updatedAt || null };
+    }
+
+    function ensureWrongReasonStyles() {
+        if (document.getElementById('reading-wrong-reason-style')) return;
+        if (typeof document.createElement !== 'function' || !document.head || typeof document.head.appendChild !== 'function') return;
+        const style = document.createElement('style');
+        style.id = 'reading-wrong-reason-style';
+        style.textContent = `
+            .wrong-reason-cell { min-width: 230px; }
+            .wrong-reason-controls { display: grid; gap: 6px; }
+            .wrong-reason-select, .wrong-reason-note { width: 100%; box-sizing: border-box; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #111827; font-size: 12px; }
+            .wrong-reason-select { min-height: 76px; padding: 3px; }
+            .wrong-reason-note { min-height: 48px; padding: 6px 8px; resize: vertical; }
+            .wrong-reason-save { justify-self: start; border: 1px solid #2563eb; border-radius: 6px; padding: 5px 10px; background: #eff6ff; color: #1d4ed8; cursor: pointer; }
+            .wrong-reason-save[data-state="saved"] { border-color: #059669; background: #ecfdf5; color: #047857; }
+            .wrong-reason-save[data-state="error"] { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+            body.dark-mode .wrong-reason-select, body.dark-mode .wrong-reason-note { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function renderWrongReasonEditor(entry) {
+        if (entry.isCorrect !== false) return '<td class="wrong-reason-cell">—</td>';
+        const normalized = normalizeWrongReason(entry.wrongReason) || { categories: [], note: '' };
+        const selected = new Set(normalized.categories || []);
+        const options = WRONG_REASON_OPTIONS.map((value) => (
+            `<option value="${escapeHtml(value)}"${selected.has(value) ? ' selected' : ''}>${escapeHtml(value)}</option>`
+        )).join('');
+        return `
+            <td class="wrong-reason-cell">
+                <div class="wrong-reason-controls" data-question-id="${escapeHtml(entry.questionId)}">
+                    <select class="wrong-reason-select" multiple size="4" aria-label="错因（可多选）">${options}</select>
+                    <textarea class="wrong-reason-note" placeholder="补充说明（可选）">${escapeHtml(normalized.note || '')}</textarea>
+                    <button type="button" class="wrong-reason-save">保存错因</button>
+                </div>
+            </td>`;
+    }
+
+    function collectCurrentWrongReasons() {
+        const map = {};
+        Object.entries(state.lastResults?.answerComparison || {}).forEach(([questionId, entry]) => {
+            const reason = normalizeWrongReason(entry && entry.wrongReason);
+            if (reason) map[questionId] = reason;
+        });
+        return map;
+    }
+
+    function makeWrongReasonOperationId(recordId, questionId) {
+        const suffix = global.crypto && typeof global.crypto.randomUUID === 'function'
+            ? global.crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        return `wrong-reason-${recordId}-${questionId}-${suffix}`;
+    }
+
+    async function saveWrongReasonEditor(container) {
+        const questionId = String(container?.dataset?.questionId || '').trim();
+        if (!questionId || state.wrongReasonSavingIds.has(questionId)) return false;
+        const button = container.querySelector('.wrong-reason-save');
+        const select = container.querySelector('.wrong-reason-select');
+        const note = container.querySelector('.wrong-reason-note');
+        const categories = Array.from(select?.selectedOptions || []).map((option) => option.value).filter(Boolean);
+        const reasonNote = String(note?.value || '').trim();
+        const reason = categories.length || reasonNote ? {
+            category: categories[0] || '', categories, note: reasonNote, updatedAt: new Date().toISOString()
+        } : null;
+        const recordId = String(state.reviewRecordId || state.submittedRecordId || '').trim();
+        state.wrongReasonSavingIds.add(questionId);
+        if (button) { button.disabled = true; button.dataset.state = 'saving'; button.textContent = '保存中…'; }
+        try {
+            const wrongReasons = collectCurrentWrongReasons();
+            if (reason) wrongReasons[questionId] = reason;
+            else delete wrongReasons[questionId];
+            if (recordId && global.AppData?.practice?.updateAnnotations) {
+                await global.AppData.practice.updateAnnotations({
+                    recordId,
+                    examId: state.examId,
+                    patch: { wrongReasons, wrongReasonUpdatedAt: new Date().toISOString() },
+                    operationId: makeWrongReasonOperationId(recordId, questionId)
+                });
+            } else if (global.SqlitePracticeBackend?.saveWrongReasons) {
+                const saved = await global.SqlitePracticeBackend.saveWrongReasons({
+                    recordId: recordId || undefined,
+                    sessionId: state.sessionId || undefined,
+                    reviewSessionId: state.reviewSessionId || undefined,
+                    suiteSessionId: state.suiteSessionId || undefined,
+                    examId: state.examId,
+                    dataKey: state.dataKey,
+                    title: state.dataset?.meta?.title || '',
+                    wrongReasons,
+                    updatedAt: new Date().toISOString()
+                });
+                if (!saved) throw new Error('找不到可更新的练习记录');
+                await global.SqlitePracticeSync?.syncNow?.();
+            } else {
+                throw new Error('练习记录尚未保存，请稍后再试');
+            }
+            const entry = state.lastResults?.answerComparison?.[questionId];
+            if (entry) entry.wrongReason = reason;
+            state.wrongReasonDirtyIds.delete(questionId);
+            if (button) { button.dataset.state = 'saved'; button.textContent = '已保存'; }
+            return true;
+        } catch (error) {
+            if (button) { button.dataset.state = 'error'; button.textContent = '保存失败，重试'; }
+            if (global.console && console.warn) console.warn('[WrongReasonSave] failed:', error);
+            return false;
+        } finally {
+            state.wrongReasonSavingIds.delete(questionId);
+            if (button) button.disabled = false;
+        }
+    }
+
+    function installWrongReasonUnloadGuard() {
+        if (state.wrongReasonUnloadGuardInstalled) return;
+        state.wrongReasonUnloadGuardInstalled = true;
+        global.addEventListener('beforeunload', (event) => {
+            if (!state.wrongReasonDirtyIds.size && !state.wrongReasonSavingIds.size) return;
+            event.preventDefault();
+            event.returnValue = '错因尚未保存';
+        });
+    }
+
+    function attachWrongReasonEditors() {
+        installWrongReasonUnloadGuard();
+        dom.results?.querySelectorAll?.('.wrong-reason-controls').forEach((container) => {
+            const questionId = String(container.dataset.questionId || '');
+            const markDirty = () => {
+                state.wrongReasonDirtyIds.add(questionId);
+                const button = container.querySelector('.wrong-reason-save');
+                if (button) { button.dataset.state = 'dirty'; button.textContent = '保存错因'; }
+            };
+            container.querySelector('.wrong-reason-select')?.addEventListener('change', markDirty);
+            container.querySelector('.wrong-reason-note')?.addEventListener('input', markDirty);
+            container.querySelector('.wrong-reason-save')?.addEventListener('click', () => saveWrongReasonEditor(container));
+        });
+    }
+
     function renderResults(results) {
         if (!dom.results) return;
+        ensureWrongReasonStyles();
         const rows = orderResultEntries(Object.values(results.answerComparison || {})).map((entry) => {
             const label = escapeHtml(displayLabel(entry.questionId));
             const userAnswer = escapeHtml(displayAnswerValue(entry.userAnswer));
@@ -5840,6 +5997,7 @@
                     <td>${userAnswer}</td>
                     <td>${correctAnswer || ''}</td>
                     <td class="${statusClass}">${status}</td>
+                    ${renderWrongReasonEditor(entry)}
                 </tr>
             `;
         }).join('');
@@ -5857,6 +6015,7 @@
                         <th>你的答案</th>
                         <th>正确答案</th>
                         <th>结果</th>
+                        <th>错因（可多选）</th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -5866,6 +6025,7 @@
         dom.results.querySelectorAll?.('[data-result-question-id]').forEach((button) => {
             button.addEventListener('click', () => jumpToQuestionEvidence(button.dataset.resultQuestionId || ''));
         });
+        attachWrongReasonEditors();
         applyResultsToQuestionArea(results);
     }
 
@@ -6056,10 +6216,17 @@
         const normalizedAnswers = normalizeReplayMap(entry.answers || {});
         const normalizedCorrectAnswers = normalizeReplayMap(entry.correctAnswerMap || (entry.realData && entry.realData.correctAnswerMap) || {});
         const rawComparison = normalizeReplayMap(entry.answerComparison || {});
+        const normalizedWrongReasons = Object.assign(
+            {},
+            normalizeReplayMap(entry.realData && entry.realData.wrongReasons || {}),
+            normalizeReplayMap(entry.rawData && entry.rawData.wrongReasons || {}),
+            normalizeReplayMap(entry.wrongReasons || {})
+        );
         const questionIds = new Set([
             ...Object.keys(normalizedAnswers),
             ...Object.keys(normalizedCorrectAnswers),
             ...Object.keys(rawComparison),
+            ...Object.keys(normalizedWrongReasons),
             ...(Array.isArray(entry.allQuestionIds)
                 ? entry.allQuestionIds.map((item) => normalizeReplayQuestionId(item)).filter(Boolean)
                 : [])
@@ -6100,12 +6267,19 @@
             );
             const answerComparison = {};
             questionIds.forEach((questionId) => {
-                answerComparison[questionId] = replayResults.answerComparison[questionId] || {
+                const replayEntry = replayResults.answerComparison[questionId] || {
                     questionId,
                     userAnswer: replayAnswers[questionId],
                     correctAnswer: '',
                     isCorrect: null
                 };
+                const persistedEntry = rawComparison[questionId];
+                const persistedReason = persistedEntry && typeof persistedEntry === 'object'
+                    ? (persistedEntry.wrongReason || persistedEntry.wrongReasonNote || persistedEntry.errorReason)
+                    : null;
+                answerComparison[questionId] = Object.assign({}, replayEntry, {
+                    wrongReason: persistedReason || normalizedWrongReasons[questionId] || null
+                });
             });
             const persistedScoreInfo = entry.scoreInfo && typeof entry.scoreInfo === 'object'
                 ? entry.scoreInfo
@@ -6157,11 +6331,16 @@
 
         const normalizedComparison = {};
         questionIds.forEach((questionId) => {
+            const persistedEntry = rawComparison[questionId];
+            const persistedReason = persistedEntry && typeof persistedEntry === 'object'
+                ? (persistedEntry.wrongReason || persistedEntry.wrongReasonNote || persistedEntry.errorReason)
+                : null;
             normalizedComparison[questionId] = {
                 questionId,
                 userAnswer: replayAnswers[questionId],
                 correctAnswer: '',
-                isCorrect: null
+                isCorrect: null,
+                wrongReason: persistedReason || normalizedWrongReasons[questionId] || null
             };
         });
 

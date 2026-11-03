@@ -563,7 +563,10 @@
     }
 
     const SUMMARY_FIELDS = new Set(['id', 'sessionId', 'examId', 'title', 'type', 'mode', 'timestamp', 'completedAt', 'date', 'startTime', 'endTime', 'duration', 'totalQuestions', 'correctAnswers', 'accuracy', 'percentage', 'score', 'questionTypeErrorCounts', 'dataSource', 'metadata', 'suite', 'suiteEntrySummaries', 'readingAnalytics', 'readingTimingSummary']);
-    const ANNOTATION_FIELDS = new Set(['markedQuestions', 'highlights', 'notes', 'noteOutlines', 'noteText', 'scrollY', 'interactions', 'annotations']);
+    const ANNOTATION_FIELDS = new Set([
+        'markedQuestions', 'highlights', 'notes', 'noteOutlines', 'noteText', 'scrollY',
+        'interactions', 'annotations', 'wrongReasons', 'wrongReasonUpdatedAt'
+    ]);
 
     function withoutRawData(value) {
         if (Array.isArray(value)) return value.map(withoutRawData);

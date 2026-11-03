@@ -1907,3 +1907,21 @@
   }
 };
 })(typeof window !== "undefined" ? window : globalThis);
+
+(function registerIntegrationReadingExplanations(global) {
+  'use strict';
+  const manifest = global.__READING_EXPLANATION_MANIFEST__ || (global.__READING_EXPLANATION_MANIFEST__ = {});
+  const additions = {
+    "c10-test1-p2": { "examId": "c10-test1-p2", "dataKey": "c10-test1-p2", "script": "../reading-explanations/c10-test1-p2.js", "title": "剑十 Test 1 · Photovoltaics on the rooftop 屋顶光伏", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test1-p3": { "examId": "c10-test1-p3", "dataKey": "c10-test1-p3", "script": "../reading-explanations/c10-test1-p3.js", "title": "剑十 Test 1 · How should reading be taught? 如何教授阅读", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test2-p2": { "examId": "c10-test2-p2", "dataKey": "c10-test2-p2", "script": "../reading-explanations/c10-test2-p2.js", "title": "剑十 Test 2 · Next to Nature, but what is art? 艺术与自然", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test3-p1": { "examId": "c10-test3-p1", "dataKey": "c10-test3-p1", "script": "../reading-explanations/c10-test3-p1.js", "title": "剑十 Test 3 · The pesticide-free village 无农药村庄", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test3-p3": { "examId": "c10-test3-p3", "dataKey": "c10-test3-p3", "script": "../reading-explanations/c10-test3-p3.js", "title": "剑十 Test 3 · Putting the brakes on climate change 减缓气候变化", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test4-p1": { "examId": "c10-test4-p1", "dataKey": "c10-test4-p1", "script": "../reading-explanations/c10-test4-p1.js", "title": "剑十 Test 4 · The Wonder Plant 奇妙的植物", "sourceKind": "overseas-cambridge10-suite" },
+    "c10-test4-p2": { "examId": "c10-test4-p2", "dataKey": "c10-test4-p2", "script": "../reading-explanations/c10-test4-p2.js", "title": "剑十 Test 4 · Renewable Energy 可再生能源", "sourceKind": "overseas-cambridge10-suite" },
+    "p1-high-249": { "examId": "p1-high-249", "dataKey": "p1-high-249", "script": "../reading-explanations/p1-high-249.js", "title": "Traditional Māori Fishing Hooks 传统毛利鱼钩", "sourceKind": "generated-reading" }
+  };
+  Object.entries(additions).forEach(function addMissingEntry([id, entry]) {
+    if (!Object.prototype.hasOwnProperty.call(manifest, id)) manifest[id] = entry;
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

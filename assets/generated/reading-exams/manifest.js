@@ -7549,3 +7549,93 @@
   global.getReadingExamIndex.pathRoot = clonePathRoot();
   global.completeExamIndex = getReadingExamIndex();
 })(typeof window !== "undefined" ? window : globalThis);
+
+// Integration-only additions. Upstream catalog entries remain authoritative;
+// these IDs are appended only when no upstream entry already exists.
+(function registerIntegrationReadingContent(global) {
+  'use strict';
+  const additions = {
+    "c10-test1-p2": {
+      "examId": "c10-test1-p2", "dataKey": "c10-test1-p2", "script": "./c10-test1-p2.js",
+      "title": "剑十 Test 1 · Photovoltaics on the rooftop 屋顶光伏", "category": "P2", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test1.p2.photovoltaics-on-the-rooftop"
+    },
+    "c10-test1-p3": {
+      "examId": "c10-test1-p3", "dataKey": "c10-test1-p3", "script": "./c10-test1-p3.js",
+      "title": "剑十 Test 1 · How should reading be taught? 如何教授阅读", "category": "P3", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test1.p3.how-should-reading-be-taught"
+    },
+    "c10-test2-p2": {
+      "examId": "c10-test2-p2", "dataKey": "c10-test2-p2", "script": "./c10-test2-p2.js",
+      "title": "剑十 Test 2 · Next to Nature, but what is art? 艺术与自然", "category": "P2", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test2.p2.next-to-nature"
+    },
+    "c10-test3-p1": {
+      "examId": "c10-test3-p1", "dataKey": "c10-test3-p1", "script": "./c10-test3-p1.js",
+      "title": "剑十 Test 3 · The pesticide-free village 无农药村庄", "category": "P1", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test3.p1.pesticide-free-village"
+    },
+    "c10-test3-p3": {
+      "examId": "c10-test3-p3", "dataKey": "c10-test3-p3", "script": "./c10-test3-p3.js",
+      "title": "剑十 Test 3 · Putting the brakes on climate change 减缓气候变化", "category": "P3", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test3.p3.brakes-on-climate-change"
+    },
+    "c10-test4-p1": {
+      "examId": "c10-test4-p1", "dataKey": "c10-test4-p1", "script": "./c10-test4-p1.js",
+      "title": "剑十 Test 4 · The Wonder Plant 奇妙的植物", "category": "P1", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test4.p1.wonder-plant"
+    },
+    "c10-test4-p2": {
+      "examId": "c10-test4-p2", "dataKey": "c10-test4-p2", "script": "./c10-test4-p2.js",
+      "title": "剑十 Test 4 · Renewable Energy 可再生能源", "category": "P2", "frequency": "剑十",
+      "path": "Cambridge IELTS 10/Overseas Test", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "overseas-cambridge10-suite", "hidden": true,
+      "zyzPassageId": "cambridge10.test4.p2.renewable-energy"
+    },
+    "p1-high-249": {
+      "examId": "p1-high-249", "dataKey": "p1-high-249", "script": "./p1-high-249.js",
+      "title": "Traditional Māori Fishing Hooks 传统毛利鱼钩", "category": "P1", "frequency": "高频",
+      "path": "睡着过项目组/新增篇章/", "filename": "", "hasHtml": true, "hasPdf": false,
+      "pdfFilename": "", "sourceKind": "generated-reading", "hidden": false,
+      "zyzPassageId": "practice.traditional-maori-fishing-hooks"
+    }
+  };
+
+  const manifest = global.__READING_EXAM_MANIFEST__ || (global.__READING_EXAM_MANIFEST__ = {});
+  function toIndexEntry(entry) {
+    return {
+      id: entry.examId, title: entry.title, category: entry.category, frequency: entry.frequency,
+      questionTypes: [], questionTypeDetails: {}, difficultyScore: entry.difficultyScore,
+      path: entry.path, filename: entry.filename, hasHtml: entry.hasHtml === true,
+      hasPdf: entry.hasPdf === true, pdfFilename: entry.pdfFilename,
+      sourceKind: entry.sourceKind, hidden: entry.hidden === true, type: 'reading'
+    };
+  }
+  Object.entries(additions).forEach(function addMissingEntry([id, entry]) {
+    if (Object.prototype.hasOwnProperty.call(manifest, id)) return;
+    manifest[id] = entry;
+    if (Array.isArray(global.__READING_EXAM_INDEX__)) global.__READING_EXAM_INDEX__.push(toIndexEntry(entry));
+    if (Array.isArray(global.completeExamIndex)) global.completeExamIndex.push(toIndexEntry(entry));
+  });
+
+  // Five Cambridge passages already exist upstream under canonical IDs. Reuse
+  // them instead of shipping duplicate content under legacy c10 IDs.
+  global.__CAMBRIDGE_10_SUITES__ = Object.freeze({
+    "1": Object.freeze(["p1-low-11", "c10-test1-p2", "c10-test1-p3"]),
+    "2": Object.freeze(["p1-high-01", "c10-test2-p2", "p3-medium-154"]),
+    "3": Object.freeze(["c10-test3-p1", "p2-low-64", "c10-test3-p3"]),
+    "4": Object.freeze(["c10-test4-p1", "c10-test4-p2", "p3-low-59"])
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

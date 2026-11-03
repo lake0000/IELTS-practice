@@ -499,7 +499,7 @@ console.log('[DOM] DOM工具库已加载，统一事件委托、DOM创建和样�
     }
 
     function calculate(exams) {
-        const normalized = normalizeExams(exams);
+        const normalized = normalizeExams(exams).filter((exam) => !exam || exam.hidden !== true);
         const reading = createCategoryMap(READING_CATEGORIES, 'reading');
         const listening = createCategoryMap(LISTENING_CATEGORIES, 'listening');
         const readingUnknownEntries = [];
@@ -599,6 +599,7 @@ console.log('[DOM] DOM工具库已加载，统一事件委托、DOM创建和样�
                 onBrowseCategory: null,
                 onRandomPractice: null,
                 onStartSuite: null,
+                onStartCambridge10: null,
                 onStartEndless: null
             };
             this.delegatesBound = false;
@@ -647,6 +648,13 @@ console.log('[DOM] DOM工具库已加载，统一事件委托、DOM创建和样�
                 event.preventDefault();
                 if (typeof view.actions.onStartSuite === 'function') {
                     view.actions.onStartSuite();
+                }
+            });
+
+            this.events.delegate('click', `${this.containerSelector} [data-action="start-cambridge10-mode"]`, function (event) {
+                event.preventDefault();
+                if (typeof view.actions.onStartCambridge10 === 'function') {
+                    view.actions.onStartCambridge10(this.dataset.testNumber);
                 }
             });
 
@@ -711,7 +719,12 @@ console.log('[DOM] DOM工具库已加载，统一事件委托、DOM创建和样�
                 icon: '📖',
                 entries,
                 style: { gridColumn: '1 / -1' },
-                rightButtons: [this.createBookshelfButton(), this.createEndlessModeButton(), this.createSuiteModeButton()]
+                rightButtons: [
+                    this.createBookshelfButton(),
+                    this.createEndlessModeButton(),
+                    this.createSuiteModeButton(),
+                    this.createCambridge10ModeButtons()
+                ]
             });
 
             fragment.appendChild(readingSection);
@@ -907,6 +920,31 @@ console.log('[DOM] DOM工具库已加载，统一事件委托、DOM创建和样�
                 this.createSvgIcon('<path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path><path d="M6.2 11a6 6 0 0 1 10.6-2.4L20 11"></path><path d="M17.8 13a6 6 0 0 1-10.6 2.4L4 13"></path>'),
                 this.dom.create('span', {}, '无尽模式')
             ]);
+        }
+
+        createCambridge10ModeButtons() {
+            if (!this.dom || typeof this.dom.create !== 'function') return {};
+            const group = this.dom.create('span', {
+                className: 'cambridge10-mode-buttons',
+                title: '独立练习海外剑十套阅读题'
+            });
+            for (let testNumber = 1; testNumber <= 4; testNumber += 1) {
+                group.appendChild(this.dom.create('button', {
+                    className: 'shui-glass-btn',
+                    type: 'button',
+                    dataset: {
+                        action: 'start-cambridge10-mode',
+                        testNumber: String(testNumber)
+                    },
+                    style: {
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        marginLeft: '4px'
+                    }
+                }, `剑十 T${testNumber}`));
+            }
+            return group;
         }
 
         createBookshelfButton() {
@@ -4835,6 +4873,14 @@ function ensureSettings() {
             case 'export-practice-markdown':
                 return global.AppActions && typeof global.AppActions.exportPracticeMarkdown === 'function'
                     ? global.AppActions.exportPracticeMarkdown()
+                    : undefined;
+            case 'export-practice-csv':
+                return global.AppActions && typeof global.AppActions.exportPracticeCsv === 'function'
+                    ? global.AppActions.exportPracticeCsv()
+                    : undefined;
+            case 'export-practice-wrong':
+                return global.AppActions && typeof global.AppActions.exportPracticeWrongQuestions === 'function'
+                    ? global.AppActions.exportPracticeWrongQuestions()
                     : undefined;
             case 'toggle-bulk-delete':
                 return typeof global.toggleBulkDelete === 'function' ? global.toggleBulkDelete() : undefined;
