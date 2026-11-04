@@ -817,6 +817,11 @@ class ExamSystemApp {
                     return Promise.resolve()
                         .then(() => (typeof window.ensureBrowseGroup === 'function' ? window.ensureBrowseGroup() : null))
                         .then(() => (typeof window.ensurePracticeSuiteReady === 'function' ? window.ensurePracticeSuiteReady() : null))
+                        // 本地 SQLite 首次启动可能晚于视图懒加载完成。先等它把磁盘记录
+                        // 合入 AppData，再读取历史，避免 18081 打开后短暂且持续显示空列表。
+                        .then(() => (window.SqlitePracticeSync && typeof window.SqlitePracticeSync.init === 'function'
+                            ? window.SqlitePracticeSync.init()
+                            : null))
                         .then(() => {
                             if (this.currentView !== 'practice'
                                 || navigationIntentGeneration !== this._navigationIntentGeneration

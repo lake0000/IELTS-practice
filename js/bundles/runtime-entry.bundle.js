@@ -1598,20 +1598,24 @@
         return global.AppLazyLoader.ensureGroup('practice-suite');
     }
 
-    function exportPracticeMarkdown() {
-        return ensurePracticeSuite().then(function handleExportReady() {
-            if (!global.markdownExporter || typeof global.markdownExporter.exportToMarkdown !== 'function') {
-                if (typeof global.MarkdownExporter === 'function') {
-                    try {
-                        global.markdownExporter = new global.MarkdownExporter();
-                    } catch (error) {
-                        console.error('[AppActions] 初始化 MarkdownExporter 失败:', error);
-                    }
+    function getMarkdownExporter() {
+        if (!global.markdownExporter || typeof global.markdownExporter.exportToMarkdown !== 'function') {
+            if (typeof global.MarkdownExporter === 'function') {
+                try {
+                    global.markdownExporter = new global.MarkdownExporter();
+                } catch (error) {
+                    console.error('[AppActions] 初始化 MarkdownExporter 失败:', error);
                 }
             }
+        }
+        return global.markdownExporter || null;
+    }
 
-            if (global.markdownExporter && typeof global.markdownExporter.exportToMarkdown === 'function') {
-                return global.markdownExporter.exportToMarkdown();
+    function exportPracticeMarkdown() {
+        return ensurePracticeSuite().then(function handleExportReady() {
+            var exporter = getMarkdownExporter();
+            if (exporter && typeof exporter.exportToMarkdown === 'function') {
+                return exporter.exportToMarkdown();
             }
 
             if (typeof global.showMessage === 'function') {
@@ -1622,6 +1626,43 @@
             console.error('[AppActions] 导出失败:', error);
             if (typeof global.showMessage === 'function') {
                 global.showMessage('导出失败，请稍后重试', 'error');
+            }
+        });
+    }
+
+    function exportPracticeCsv() {
+        return ensurePracticeSuite().then(function handleExportReady() {
+            var exporter = getMarkdownExporter();
+            if (exporter && typeof exporter.exportToCsv === 'function') {
+                return exporter.exportToCsv();
+            }
+            if (typeof global.showMessage === 'function') {
+                global.showMessage('CSV 表格导出模块未就绪', 'warning');
+            }
+        }).catch(function handleExportError(error) {
+            console.error('[AppActions] CSV 导出失败:', error);
+            if (typeof global.showMessage === 'function') {
+                global.showMessage('CSV 导出失败，请稍后重试', 'error');
+            }
+        });
+    }
+
+    function exportPracticeWrongQuestions() {
+        return ensurePracticeSuite().then(function handleExportReady() {
+            var enhancer = global.practiceHistoryEnhancer;
+            if (enhancer && typeof enhancer.exportWrongQuestionsJson === 'function') {
+                return enhancer.exportWrongQuestionsJson();
+            }
+            if (enhancer && typeof enhancer.exportFullWrongJson === 'function') {
+                return enhancer.exportFullWrongJson(null, { wrongOnly: true });
+            }
+            if (typeof global.showMessage === 'function') {
+                global.showMessage('批量错题导出模块未就绪', 'warning');
+            }
+        }).catch(function handleExportError(error) {
+            console.error('[AppActions] 批量错题导出失败:', error);
+            if (typeof global.showMessage === 'function') {
+                global.showMessage('批量错题导出失败，请确认本地服务已启动', 'error');
             }
         });
     }
@@ -2669,6 +2710,8 @@
     global.AppActions = Object.assign({}, global.AppActions, {
         openDiagnosticsSettings: openDiagnosticsSettings,
         exportPracticeMarkdown: exportPracticeMarkdown,
+        exportPracticeCsv: exportPracticeCsv,
+        exportPracticeWrongQuestions: exportPracticeWrongQuestions,
         ensurePracticeSuite: ensurePracticeSuite,
         preloadPracticeSuite: triggerPrefetch,
         preloadBrowseView: triggerBrowsePrefetch,

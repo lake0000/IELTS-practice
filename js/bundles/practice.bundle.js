@@ -3928,7 +3928,8 @@ if (!window.practiceRecordModal.showById) {
             const targetId = normalise(recordId);
             let record = null;
 
-            record = await window.AppData.practice.get(targetId, { projection: 'detail' });
+            // 错因属于 annotation 数据；详情弹窗需要完整投影才能显示套题子篇错因。
+            record = await window.AppData.practice.get(targetId, { projection: 'full' });
 
             if (!record) {
                 throw new Error('\u8bb0\u5f55\u4e0d\u5b58\u5728');
@@ -4332,7 +4333,9 @@ class PracticeHistoryEnhancer {
       */
     async showRecordDetails(recordId) {
         try {
-            const record = await this.fetchRecordById(recordId);
+            // 详情页必须读取完整记录。detail 投影会有意省略 annotations，
+            // 而错因正保存在顶层/子篇 wrongReasons 等注释字段中。
+            const record = await this.fetchRecordById(recordId, { projection: 'full' });
 
             if (!record) {
                 throw new Error('记录不存在');

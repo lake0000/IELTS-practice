@@ -384,7 +384,9 @@ class PracticeHistoryEnhancer {
       */
     async showRecordDetails(recordId) {
         try {
-            const record = await this.fetchRecordById(recordId);
+            // 详情页必须读取完整记录。detail 投影会有意省略 annotations，
+            // 而错因正保存在顶层/子篇 wrongReasons 等注释字段中。
+            const record = await this.fetchRecordById(recordId, { projection: 'full' });
             
             if (!record) {
                 throw new Error('记录不存在');

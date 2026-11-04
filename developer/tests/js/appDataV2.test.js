@@ -1866,6 +1866,13 @@ async function run() {
             correctAnswers: { q1: 'A', q2: 'B' },
             scoreInfo: { correct: 1, total: 2 },
             answers: { 1: 'A' },
+            answerComparison: {
+                q1: { isCorrect: false },
+                q2: { isCorrect: true }
+            },
+            wrongReasons: {
+                q1: { categories: ['定位错误'] }
+            },
             notes: { 1: 'private' },
             replay: { html: '<secret>' }
         }]
@@ -1875,6 +1882,14 @@ async function run() {
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].totalQuestions, 2);
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].accuracy, 0.5);
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].type, 'reading');
+    assert.deepStrictEqual(suiteLight.wrongReasonSummary, {
+        version: 1,
+        incorrect: 1,
+        tagged: 1,
+        pending: 0,
+        categories: { '定位错误': 1 }
+    });
+    assert.deepStrictEqual(suiteLight.suiteEntrySummaries[0].wrongReasonSummary, suiteLight.wrongReasonSummary);
     assert(!JSON.stringify(suiteLight.suiteEntrySummaries).includes('answers'));
     assert(!JSON.stringify(suiteLight.suiteEntrySummaries).includes('private'));
     const insightRecord = app.practice.projectLight({

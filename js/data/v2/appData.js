@@ -242,6 +242,87 @@
         return counts;
     }
 
+    function wrongReasonSummaryFields(source) {
+        const record = asObject(source);
+        const suiteEntries = asArray(record.suiteEntries);
+        if (suiteEntries.length) {
+            const children = suiteEntries.map(wrongReasonSummaryFields);
+            const categories = {};
+            children.forEach((child) => {
+                for (const [label, count] of Object.entries(asObject(child.categories))) {
+                    categories[label] = (categories[label] || 0) + (Number(count) || 0);
+                }
+            });
+            const incorrect = children.reduce((total, child) => total + (Number(child.incorrect) || 0), 0);
+            const tagged = children.reduce((total, child) => total + (Number(child.tagged) || 0), 0);
+            return { version: 1, incorrect, tagged, pending: Math.max(incorrect - tagged, 0), categories };
+        }
+
+        const reasonMap = Object.assign(
+            {},
+            asObject(asObject(record.rawData).wrongReasons),
+            asObject(asObject(record.realData).wrongReasons),
+            asObject(record.wrongReasons)
+        );
+        const incorrectKeys = new Set();
+        const tagged = new Map();
+        const categories = {};
+        const normalizeKey = (value) => String(value == null ? '' : value).trim().toLowerCase();
+        const reasonLabels = (reason) => {
+            if (typeof reason === 'string') return reason.trim() ? [reason.trim()] : [];
+            if (!reason || typeof reason !== 'object') return [];
+            const labels = [];
+            const append = (value) => {
+                const text = typeof value === 'string' ? value.trim() : '';
+                if (text && !labels.includes(text)) labels.push(text);
+            };
+            asArray(reason.categories).forEach(append);
+            append(reason.category);
+            append(reason.reason);
+            if (!labels.length) append(reason.note);
+            return labels;
+        };
+        const addTagged = (key, reason) => {
+            const labels = reasonLabels(reason);
+            if (!labels.length) return;
+            const normalizedKey = normalizeKey(key) || `reason-${tagged.size + 1}`;
+            if (tagged.has(normalizedKey)) return;
+            tagged.set(normalizedKey, true);
+            labels.forEach((label) => { categories[label] = (categories[label] || 0) + 1; });
+        };
+        const maps = [
+            record.answerComparison,
+            record.answerDetails,
+            asObject(record.scoreInfo).details,
+            asObject(record.realData).answerComparison,
+            asObject(asObject(record.realData).scoreInfo).details,
+            asObject(record.rawData).answerComparison,
+            asObject(asObject(record.rawData).scoreInfo).details
+        ];
+        maps.forEach((map) => {
+            for (const [key, value] of Object.entries(asObject(map))) {
+                const entry = asObject(value);
+                const normalizedKey = normalizeKey(key);
+                if (entry.isCorrect === false || entry.correct === false) incorrectKeys.add(normalizedKey);
+                addTagged(normalizedKey, entry.wrongReason || entry.errorReason || entry.wrongReasonNote);
+            }
+        });
+        for (const [key, reason] of Object.entries(reasonMap)) addTagged(key, reason);
+
+        const total = firstNonNegative(record.totalQuestions, asObject(record.scoreInfo).totalQuestions, asObject(record.scoreInfo).total);
+        const correct = firstNonNegative(record.correctAnswers, asObject(record.scoreInfo).correctAnswers, asObject(record.scoreInfo).correct);
+        const scoreWrong = total !== null && correct !== null ? Math.max(0, total - correct) : 0;
+        const incorrect = Math.max(incorrectKeys.size, scoreWrong, tagged.size);
+        const taggedCount = Math.min(tagged.size, incorrect || tagged.size);
+        return {
+            version: 1,
+            incorrect,
+            tagged: taggedCount,
+            pending: Math.max(incorrect - taggedCount, 0),
+            categories
+        };
+    }
+
     function canonicalizeRecord(input) {
         assertObject(input, 'practice record must be an object');
         const record = jsonValue(input, 'practice record');
@@ -349,6 +430,7 @@
         return jsonValue({
             ...readingTimingSummaryFields(entry),
             ...browseScoreFields(entry),
+            wrongReasonSummary: wrongReasonSummaryFields(entry),
             readingAnalytics: readingAnalyticsFields(entry),
             id: entry.id || null,
             sessionId: entry.sessionId || null,
@@ -387,6 +469,7 @@
         return jsonValue({
             ...readingTimingSummaryFields(source),
             ...browseScoreFields(source),
+            wrongReasonSummary: wrongReasonSummaryFields(source),
             readingAnalytics: readingAnalyticsFields(source),
             id: source.id,
             sessionId: source.sessionId,
@@ -562,7 +645,7 @@
         return first === undefined ? {} : clone(first);
     }
 
-    const SUMMARY_FIELDS = new Set(['id', 'sessionId', 'examId', 'title', 'type', 'mode', 'timestamp', 'completedAt', 'date', 'startTime', 'endTime', 'duration', 'totalQuestions', 'correctAnswers', 'accuracy', 'percentage', 'score', 'questionTypeErrorCounts', 'dataSource', 'metadata', 'suite', 'suiteEntrySummaries', 'readingAnalytics', 'readingTimingSummary']);
+    const SUMMARY_FIELDS = new Set(['id', 'sessionId', 'examId', 'title', 'type', 'mode', 'timestamp', 'completedAt', 'date', 'startTime', 'endTime', 'duration', 'totalQuestions', 'correctAnswers', 'accuracy', 'percentage', 'score', 'questionTypeErrorCounts', 'wrongReasonSummary', 'dataSource', 'metadata', 'suite', 'suiteEntrySummaries', 'readingAnalytics', 'readingTimingSummary']);
     const ANNOTATION_FIELDS = new Set([
         'markedQuestions', 'highlights', 'notes', 'noteOutlines', 'noteText', 'scrollY',
         'interactions', 'annotations', 'wrongReasons', 'wrongReasonUpdatedAt'

@@ -2609,6 +2609,38 @@
         });
     }
 
+    function historyWrongReasonSummary(record) {
+        var source = record && record.wrongReasonSummary && typeof record.wrongReasonSummary === 'object'
+            ? record.wrongReasonSummary : {};
+        var incorrect = Number(source.incorrect);
+        var tagged = Number(source.tagged);
+        if (!Number.isFinite(incorrect)) {
+            var total = Number(record && record.totalQuestions);
+            var correct = Number(record && record.correctAnswers);
+            incorrect = Number.isFinite(total) && Number.isFinite(correct) ? Math.max(0, total - correct) : 0;
+        }
+        if (!Number.isFinite(tagged)) tagged = 0;
+        incorrect = Math.max(0, Math.round(incorrect));
+        tagged = Math.max(0, Math.min(incorrect || tagged, Math.round(tagged)));
+        return { incorrect: incorrect, tagged: tagged, pending: Math.max(incorrect - tagged, 0) };
+    }
+
+    function historyMetaTags(record) {
+        var metadata = record && record.metadata && typeof record.metadata === 'object' ? record.metadata : {};
+        var tags = [];
+        var frequency = metadata.frequency || (record && record.frequency);
+        if (frequency != null && frequency !== '') {
+            var label = typeof global.formatFrequencyLabel === 'function'
+                ? global.formatFrequencyLabel(frequency) : String(frequency);
+            if (label && label !== '未分级') tags.push({ kind: 'frequency', label: label });
+        }
+        var category = metadata.category || (record && record.category);
+        if (category) tags.push({ kind: 'category', label: String(category).toUpperCase() });
+        var passages = record && Array.isArray(record.suiteEntrySummaries) ? record.suiteEntrySummaries.length : 0;
+        if (passages) tags.push({ kind: 'suite', label: passages + ' 篇套题' });
+        return tags;
+    }
+
     /**
      * 复盘徽标只读 listReviewQueue 投影出来的 reviewState，不在 UI 侧推演调度。
      * 返回 null 表示这条记录没有复盘计划（满分 / 听力 / 旧历史），此时既不显示徽标，
@@ -2657,6 +2689,8 @@
         if (!Number.isFinite(percentage)) {
             percentage = 0;
         }
+        var wrongReasonSummary = historyWrongReasonSummary(record);
+        var metaTags = historyMetaTags(record);
 
         var recordId = '';
         if (record && record.id != null) {
@@ -2714,6 +2748,9 @@
             }, [
                 createNode('strong', null, record && record.title ? record.title : '无标题')
             ]),
+            metaTags.length ? createNode('div', { className: 'history-meta-tags', 'aria-label': '篇章标签' }, metaTags.map(function (tag) {
+                return createNode('span', { className: 'history-meta-tag history-meta-tag--' + tag.kind }, tag.label);
+            })) : null,
             createNode('div', { className: 'record-meta-line' }, [
                 createNode('small', { className: 'record-date' }, record && record.date ? new Date(record.date).toLocaleString() : '未知时间'),
                 createNode('small', { className: 'record-duration-value' }, [
@@ -2722,6 +2759,16 @@
                         className: 'duration-time',
                         style: { color: helpers.getDurationColor(durationInSeconds) }
                     }, helpers.formatDurationShort(durationInSeconds))
+                ]),
+                createNode('small', { className: 'record-wrong-count-value' }, [
+                    createNode('strong', null, '错题'),
+                    createNode('strong', { className: 'wrong-question-count' }, String(wrongReasonSummary.incorrect))
+                ]),
+                createNode('small', { className: 'record-wrong-reason-value' }, [
+                    createNode('strong', null, '错因'),
+                    createNode('strong', {
+                        className: 'wrong-reason-count' + (wrongReasonSummary.pending > 0 ? ' has-pending' : '')
+                    }, wrongReasonSummary.tagged + '/' + wrongReasonSummary.incorrect)
                 ])
             ])
         ]);
@@ -2756,6 +2803,14 @@
         var actions = null;
         if (!bulkDeleteMode) {
             var actionChildren = [];
+            var isSuiteRecord = Boolean(record && Array.isArray(record.suiteEntrySummaries) && record.suiteEntrySummaries.length);
+            actionChildren.push(createNode('button', {
+                type: 'button',
+                className: 'export-wrong-record-btn',
+                title: isSuiteRecord ? '导出本套错题' : '导出本篇错题',
+                'aria-label': isSuiteRecord ? '导出本套错题' : '导出本篇错题',
+                dataset: { recordAction: 'export-wrong', recordId: recordId }
+            }, isSuiteRecord ? '导出本套' : '导出本篇'));
             // 复盘入口只对确实有复盘计划的记录出现（首版仅阅读），听力历史保持原样。
             if (reviewBadge) {
                 actionChildren.push(createNode('button', {

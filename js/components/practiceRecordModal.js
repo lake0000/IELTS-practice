@@ -1414,7 +1414,8 @@ if (!window.practiceRecordModal.showById) {
             const targetId = normalise(recordId);
             let record = null;
 
-            record = await window.AppData.practice.get(targetId, { projection: 'detail' });
+            // 错因属于 annotation 数据；详情弹窗需要完整投影才能显示套题子篇错因。
+            record = await window.AppData.practice.get(targetId, { projection: 'full' });
 
             if (!record) {
                 throw new Error('\u8bb0\u5f55\u4e0d\u5b58\u5728');

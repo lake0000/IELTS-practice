@@ -3392,6 +3392,38 @@ class VirtualScroller {
         });
     }
 
+    function historyWrongReasonSummary(record) {
+        var source = record && record.wrongReasonSummary && typeof record.wrongReasonSummary === 'object'
+            ? record.wrongReasonSummary : {};
+        var incorrect = Number(source.incorrect);
+        var tagged = Number(source.tagged);
+        if (!Number.isFinite(incorrect)) {
+            var total = Number(record && record.totalQuestions);
+            var correct = Number(record && record.correctAnswers);
+            incorrect = Number.isFinite(total) && Number.isFinite(correct) ? Math.max(0, total - correct) : 0;
+        }
+        if (!Number.isFinite(tagged)) tagged = 0;
+        incorrect = Math.max(0, Math.round(incorrect));
+        tagged = Math.max(0, Math.min(incorrect || tagged, Math.round(tagged)));
+        return { incorrect: incorrect, tagged: tagged, pending: Math.max(incorrect - tagged, 0) };
+    }
+
+    function historyMetaTags(record) {
+        var metadata = record && record.metadata && typeof record.metadata === 'object' ? record.metadata : {};
+        var tags = [];
+        var frequency = metadata.frequency || (record && record.frequency);
+        if (frequency != null && frequency !== '') {
+            var label = typeof global.formatFrequencyLabel === 'function'
+                ? global.formatFrequencyLabel(frequency) : String(frequency);
+            if (label && label !== '未分级') tags.push({ kind: 'frequency', label: label });
+        }
+        var category = metadata.category || (record && record.category);
+        if (category) tags.push({ kind: 'category', label: String(category).toUpperCase() });
+        var passages = record && Array.isArray(record.suiteEntrySummaries) ? record.suiteEntrySummaries.length : 0;
+        if (passages) tags.push({ kind: 'suite', label: passages + ' 篇套题' });
+        return tags;
+    }
+
     /**
      * 复盘徽标只读 listReviewQueue 投影出来的 reviewState，不在 UI 侧推演调度。
      * 返回 null 表示这条记录没有复盘计划（满分 / 听力 / 旧历史），此时既不显示徽标，
@@ -3440,6 +3472,8 @@ class VirtualScroller {
         if (!Number.isFinite(percentage)) {
             percentage = 0;
         }
+        var wrongReasonSummary = historyWrongReasonSummary(record);
+        var metaTags = historyMetaTags(record);
 
         var recordId = '';
         if (record && record.id != null) {
@@ -3497,6 +3531,9 @@ class VirtualScroller {
             }, [
                 createNode('strong', null, record && record.title ? record.title : '无标题')
             ]),
+            metaTags.length ? createNode('div', { className: 'history-meta-tags', 'aria-label': '篇章标签' }, metaTags.map(function (tag) {
+                return createNode('span', { className: 'history-meta-tag history-meta-tag--' + tag.kind }, tag.label);
+            })) : null,
             createNode('div', { className: 'record-meta-line' }, [
                 createNode('small', { className: 'record-date' }, record && record.date ? new Date(record.date).toLocaleString() : '未知时间'),
                 createNode('small', { className: 'record-duration-value' }, [
@@ -3505,6 +3542,16 @@ class VirtualScroller {
                         className: 'duration-time',
                         style: { color: helpers.getDurationColor(durationInSeconds) }
                     }, helpers.formatDurationShort(durationInSeconds))
+                ]),
+                createNode('small', { className: 'record-wrong-count-value' }, [
+                    createNode('strong', null, '错题'),
+                    createNode('strong', { className: 'wrong-question-count' }, String(wrongReasonSummary.incorrect))
+                ]),
+                createNode('small', { className: 'record-wrong-reason-value' }, [
+                    createNode('strong', null, '错因'),
+                    createNode('strong', {
+                        className: 'wrong-reason-count' + (wrongReasonSummary.pending > 0 ? ' has-pending' : '')
+                    }, wrongReasonSummary.tagged + '/' + wrongReasonSummary.incorrect)
                 ])
             ])
         ]);
@@ -3539,6 +3586,14 @@ class VirtualScroller {
         var actions = null;
         if (!bulkDeleteMode) {
             var actionChildren = [];
+            var isSuiteRecord = Boolean(record && Array.isArray(record.suiteEntrySummaries) && record.suiteEntrySummaries.length);
+            actionChildren.push(createNode('button', {
+                type: 'button',
+                className: 'export-wrong-record-btn',
+                title: isSuiteRecord ? '导出本套错题' : '导出本篇错题',
+                'aria-label': isSuiteRecord ? '导出本套错题' : '导出本篇错题',
+                dataset: { recordAction: 'export-wrong', recordId: recordId }
+            }, isSuiteRecord ? '导出本套' : '导出本篇'));
             // 复盘入口只对确实有复盘计划的记录出现（首版仅阅读），听力历史保持原样。
             if (reviewBadge) {
                 actionChildren.push(createNode('button', {
@@ -22836,6 +22891,26 @@ function setupPracticeHistoryInteractions() {
         }
     };
 
+    const handleWrongExport = async (recordId, event) => {
+        if (!recordId) return;
+        if (event) {
+            event.preventDefault();
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        }
+        try {
+            const enhancer = window.practiceHistoryEnhancer;
+            if (!enhancer || typeof enhancer.exportWrongQuestionsJson !== 'function') {
+                throw new Error('错题导出组件未加载');
+            }
+            await enhancer.exportWrongQuestionsJson([recordId]);
+        } catch (error) {
+            console.error('[PracticeHistory] 单篇错题导出失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('单篇错题导出失败: ' + (error && error.message ? error.message : error), 'error');
+            }
+        }
+    };
+
     const handleReview = (recordId, event) => {
         if (!recordId) return;
         if (event) {
@@ -22878,6 +22953,10 @@ function setupPracticeHistoryInteractions() {
             handleDelete(this.dataset.recordId, event);
         });
 
+        window.DOM.delegate('click', '.practice-history-list [data-record-action="export-wrong"], #history-list [data-record-action="export-wrong"]', function (event) {
+            handleWrongExport(this.dataset.recordId, event);
+        });
+
         window.DOM.delegate('click', '.practice-history-list [data-record-action="review"], #history-list [data-record-action="review"]', function (event) {
             handleReview(this.dataset.reviewTaskId || this.dataset.recordId, event);
         });
@@ -22905,6 +22984,12 @@ function setupPracticeHistoryInteractions() {
             const deleteTarget = event.target.closest('[data-record-action="delete"]');
             if (deleteTarget && container.contains(deleteTarget)) {
                 handleDelete(deleteTarget.dataset.recordId, event);
+                return;
+            }
+
+            const exportTarget = event.target.closest('[data-record-action="export-wrong"]');
+            if (exportTarget && container.contains(exportTarget)) {
+                handleWrongExport(exportTarget.dataset.recordId, event);
                 return;
             }
 
@@ -22978,6 +23063,41 @@ function recordMatchesExamType(record, targetType, examIndex) {
 
     // 保底保留，避免题库切换导致无法映射类型时练习记录消失
     return true;
+}
+
+function updateWrongReasonReview(records) {
+    const panel = document.getElementById('wrong-reason-review');
+    if (!panel) return;
+    const summaryNode = document.getElementById('wrong-reason-review-summary');
+    const tagsNode = document.getElementById('wrong-reason-review-tags');
+    const totals = { incorrect: 0, tagged: 0, categories: new Map() };
+    (Array.isArray(records) ? records : []).forEach((record) => {
+        const summary = record && record.wrongReasonSummary && typeof record.wrongReasonSummary === 'object'
+            ? record.wrongReasonSummary : {};
+        totals.incorrect += Number(summary.incorrect) || 0;
+        totals.tagged += Number(summary.tagged) || 0;
+        Object.entries(summary.categories || {}).forEach(([label, count]) => {
+            const normalized = String(label || '').trim();
+            if (normalized) totals.categories.set(normalized, (totals.categories.get(normalized) || 0) + (Number(count) || 0));
+        });
+    });
+    const pending = Math.max(totals.incorrect - totals.tagged, 0);
+    if (summaryNode) summaryNode.textContent = `错因 ${totals.tagged} / 错题 ${totals.incorrect}`;
+    if (!tagsNode) return;
+    tagsNode.replaceChildren();
+    const pendingChip = document.createElement('span');
+    pendingChip.className = 'wrong-reason-chip' + (pending > 0 ? ' has-pending' : '');
+    pendingChip.textContent = `待标 ${pending}`;
+    tagsNode.appendChild(pendingChip);
+    Array.from(totals.categories.entries())
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 6)
+        .forEach(([label, count]) => {
+            const chip = document.createElement('span');
+            chip.className = 'wrong-reason-chip';
+            chip.textContent = `${label} ${count}`;
+            tagsNode.appendChild(chip);
+        });
 }
 
 // 练习记录渲染前的来源过滤。判定本身不在这里实现，而是复用
@@ -23331,6 +23451,8 @@ function updatePracticeView(recordsSnapshot = [], examIndexSnapshot = []) {
             .filter(record => !historyQuery || [record.title, record.examId, record.date]
                 .some(value => String(value || '').toLowerCase().includes(historyQuery)));
     }
+
+    updateWrongReasonReview(recordsForList);
 
     const renderResult = typeof renderer.renderView === 'function'
         ? renderer.renderView({

@@ -1813,6 +1813,26 @@ function setupPracticeHistoryInteractions() {
         }
     };
 
+    const handleWrongExport = async (recordId, event) => {
+        if (!recordId) return;
+        if (event) {
+            event.preventDefault();
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        }
+        try {
+            const enhancer = window.practiceHistoryEnhancer;
+            if (!enhancer || typeof enhancer.exportWrongQuestionsJson !== 'function') {
+                throw new Error('错题导出组件未加载');
+            }
+            await enhancer.exportWrongQuestionsJson([recordId]);
+        } catch (error) {
+            console.error('[PracticeHistory] 单篇错题导出失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('单篇错题导出失败: ' + (error && error.message ? error.message : error), 'error');
+            }
+        }
+    };
+
     const handleReview = (recordId, event) => {
         if (!recordId) return;
         if (event) {
@@ -1855,6 +1875,10 @@ function setupPracticeHistoryInteractions() {
             handleDelete(this.dataset.recordId, event);
         });
 
+        window.DOM.delegate('click', '.practice-history-list [data-record-action="export-wrong"], #history-list [data-record-action="export-wrong"]', function (event) {
+            handleWrongExport(this.dataset.recordId, event);
+        });
+
         window.DOM.delegate('click', '.practice-history-list [data-record-action="review"], #history-list [data-record-action="review"]', function (event) {
             handleReview(this.dataset.reviewTaskId || this.dataset.recordId, event);
         });
@@ -1882,6 +1906,12 @@ function setupPracticeHistoryInteractions() {
             const deleteTarget = event.target.closest('[data-record-action="delete"]');
             if (deleteTarget && container.contains(deleteTarget)) {
                 handleDelete(deleteTarget.dataset.recordId, event);
+                return;
+            }
+
+            const exportTarget = event.target.closest('[data-record-action="export-wrong"]');
+            if (exportTarget && container.contains(exportTarget)) {
+                handleWrongExport(exportTarget.dataset.recordId, event);
                 return;
             }
 
@@ -1955,6 +1985,41 @@ function recordMatchesExamType(record, targetType, examIndex) {
 
     // 保底保留，避免题库切换导致无法映射类型时练习记录消失
     return true;
+}
+
+function updateWrongReasonReview(records) {
+    const panel = document.getElementById('wrong-reason-review');
+    if (!panel) return;
+    const summaryNode = document.getElementById('wrong-reason-review-summary');
+    const tagsNode = document.getElementById('wrong-reason-review-tags');
+    const totals = { incorrect: 0, tagged: 0, categories: new Map() };
+    (Array.isArray(records) ? records : []).forEach((record) => {
+        const summary = record && record.wrongReasonSummary && typeof record.wrongReasonSummary === 'object'
+            ? record.wrongReasonSummary : {};
+        totals.incorrect += Number(summary.incorrect) || 0;
+        totals.tagged += Number(summary.tagged) || 0;
+        Object.entries(summary.categories || {}).forEach(([label, count]) => {
+            const normalized = String(label || '').trim();
+            if (normalized) totals.categories.set(normalized, (totals.categories.get(normalized) || 0) + (Number(count) || 0));
+        });
+    });
+    const pending = Math.max(totals.incorrect - totals.tagged, 0);
+    if (summaryNode) summaryNode.textContent = `错因 ${totals.tagged} / 错题 ${totals.incorrect}`;
+    if (!tagsNode) return;
+    tagsNode.replaceChildren();
+    const pendingChip = document.createElement('span');
+    pendingChip.className = 'wrong-reason-chip' + (pending > 0 ? ' has-pending' : '');
+    pendingChip.textContent = `待标 ${pending}`;
+    tagsNode.appendChild(pendingChip);
+    Array.from(totals.categories.entries())
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 6)
+        .forEach(([label, count]) => {
+            const chip = document.createElement('span');
+            chip.className = 'wrong-reason-chip';
+            chip.textContent = `${label} ${count}`;
+            tagsNode.appendChild(chip);
+        });
 }
 
 // 练习记录渲染前的来源过滤。判定本身不在这里实现，而是复用
@@ -2308,6 +2373,8 @@ function updatePracticeView(recordsSnapshot = [], examIndexSnapshot = []) {
             .filter(record => !historyQuery || [record.title, record.examId, record.date]
                 .some(value => String(value || '').toLowerCase().includes(historyQuery)));
     }
+
+    updateWrongReasonReview(recordsForList);
 
     const renderResult = typeof renderer.renderView === 'function'
         ? renderer.renderView({
