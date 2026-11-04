@@ -36,3 +36,4 @@
 - 又通过 `GET /api/sqlite/practice-records` 对 132 条实时记录制作只读副本，并导入第二个新库；导入前后 ID 集合和内容 SHA-256 完全一致。
 - Playwright 打开 `18081` 后，AppData 和 SQLite 均读到 132 条，SQLite backend 可用。上游可选听力 manifest 仍返回 404，不影响本次阅读记录导入。
 - 验证结束后，原数据库 SHA-256 和原备份 SHA-256 均与验证前一致；两个测试服务均已停止，原 `8081` 服务仍在运行。
+- 已把验证通过的 132 条只读导出副本放入默认 `.test-data\local-backup`，因此无参数执行 `python .\scripts\local_backup_server.py` 会在 `18081` 启动并直接使用这 132 条数据；原 `8081` 仍不参与写入。
