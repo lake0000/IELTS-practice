@@ -11,13 +11,15 @@
 - [x] 频次筛选与随机组卷既有回归测试。
 - [x] 词表与二次高亮既有回归测试。
 - [x] AppData v2 备份/恢复与站点重置既有回归测试。
-- [ ] 真实浏览器点击、刷新后 UI 回填与视觉检查（环境阻塞）。
+- [x] Playwright + 系统 Edge 真实浏览器测试（IndexedDB、复盘 UI、132 条记录启动同步）。
 
 ## 环境隔离
 
 - 禁止端口：`8081`。
 - 测试端口：`18081`。
 - 测试数据库：`E:\creator\open_source\zyz\IELTS-practice-integration\.test-data\browser-regression\practice-test.sqlite3`。
+- 默认数据库：`E:\creator\open_source\zyz\IELTS-practice-integration\.test-data\local-backup\ielts-atlas.sqlite`。
+- 8081 只读导入数据库：`.test-data\import-from-practice-8081-20261104-run1\imported-practice.sqlite3`（16 条外部备份）与 `.test-data\import-from-practice-8081-current-20261104-run2\imported-current.sqlite3`（132 条实时只读导出）。
 - 服务端和前端均有 `8081` 防护；显式尝试启动 `--port 8081` 已被拒绝。
 
 ## 已执行
@@ -38,3 +40,8 @@
 | 2026-11-03 | 全库 static suite | 部分失败；v1 文件清退、bundle 同步、AppData、套题、词表、数据完整性等通过；失败项为缺 Playwright，以及新版基线仍存在的 8 个源码守卫命中，详见 `notice.md` |
 | 2026-11-03 | CSV 导出 v2 收敛复查 | 通过；移除 `exam_index/window.examIndex` 兼容入口，改用 `resolveActiveLibraryIndex()`；静态守卫不再命中本次迁移源码 |
 | 2026-11-03 | 应用内浏览器真实点击 | 未执行；浏览器连接被桌面信任策略拒绝，非页面断言失败 |
+| 2026-11-04 | E 盘全局 Playwright 1.62.1 | 通过；包、npm cache、TEMP/TMP 均在 E 盘，复用系统 Edge；DataKernel/IndexedDB 与统一阅读复盘浏览器测试通过 |
+| 2026-11-04 | 无参数默认启动 | 通过；`python scripts/local_backup_server.py` 监听 `18081`，首页 200，数据库位于整合目录 `.test-data\local-backup` |
+| 2026-11-04 | 8081 外部备份只读导入 | 通过；原备份 16 条完整导入新库，ID 与内容 SHA-256 一致；新库 CRUD 后恢复原计数 |
+| 2026-11-04 | 8081 当前记录只读导入 | 通过；GET 导出的 132 条完整导入第二个新库，ID 集合与内容 SHA-256 一致；Playwright 中 AppData/SQLite 均为 132 条 |
+| 2026-11-04 | 原数据未污染复核 | 通过；原 SQLite 与外部备份的 SHA-256 均与操作前一致，原服务仍为 132 条 |

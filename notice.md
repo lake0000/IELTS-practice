@@ -24,6 +24,15 @@
 
 ## 已知环境限制
 
-- Node/Python Playwright 未安装；应用内浏览器又被当前桌面信任策略拒绝。因此真实点击、刷新 IndexedDB 和视觉检查未执行，不能标成已通过。
+- Node Playwright 1.62.1 已按要求全局安装到 `E:\Tools\npm-global`，npm 缓存、临时目录和浏览器运行目录也都在 E 盘；已用系统 Edge 跑通 IndexedDB 与阅读复盘真实浏览器测试。Python Playwright 尚未安装，应用内浏览器仍被桌面信任策略拒绝。
 - 全库 explanation quality 脚本仍报告新版基线已有的非 PDF 来源、缺失解析和答案不一致；本次没有批量修改这些上游存量问题。新增内容由独立 manifest/注册测试覆盖。
 - 全库 v2 唯一入口守卫仍命中新版基线的 8 处源码：`bookshelfView.js` 2 处、`appData.js` 5 处、`readingViewCache.js` 1 处；本次新增的旧 v1 API 文件已全部清退，整合源码没有新增命中。
+
+## 2026-11-04 数据导入验证
+
+- 原 `practice` 的 `8081` 服务全程只调用 GET 接口；没有向它发送 POST、PUT、PATCH 或 DELETE。
+- `8081` 当前 SQLite 有 132 条记录，但 `/api/external-backup/latest` 对应的最新备份只有 16 条，说明外部备份落后于实时数据库。
+- 16 条外部备份已导入独立新库，记录 ID 和规范化内容 SHA-256 与备份完全一致；新库临时 CRUD 后恢复为 16 条。
+- 又通过 `GET /api/sqlite/practice-records` 对 132 条实时记录制作只读副本，并导入第二个新库；导入前后 ID 集合和内容 SHA-256 完全一致。
+- Playwright 打开 `18081` 后，AppData 和 SQLite 均读到 132 条，SQLite backend 可用。上游可选听力 manifest 仍返回 404，不影响本次阅读记录导入。
+- 验证结束后，原数据库 SHA-256 和原备份 SHA-256 均与验证前一致；两个测试服务均已停止，原 `8081` 服务仍在运行。
