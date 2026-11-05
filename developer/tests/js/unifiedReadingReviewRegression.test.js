@@ -370,14 +370,17 @@ async function testReviewRuntimeBehaviors(page) {
         hooks.renderQuestionExplanations();
         hooks.attachWrongReasonEditors(document);
         hooks.updateNavStatuses(results);
+        hooks.setReadOnlyMode(true, 'replay-review');
 
         const inline = document.querySelector('.reading-inline-wrong-reason[data-question-id="q1"]');
         const checkbox = inline.querySelector('.wrong-reason-checkbox');
+        const inlineEnabled = !checkbox.disabled && !inline.querySelector('.wrong-reason-note').disabled;
         checkbox.checked = true;
         checkbox.dispatchEvent(new Event('change', { bubbles: true }));
         await hooks.saveWrongReasonEditor(inline);
         const result = {
             inlineCheckboxes: inline.querySelectorAll('.wrong-reason-checkbox').length,
+            inlineEnabled,
             explanationIsRed: document.querySelector('.reading-question-explanation.is-incorrect') !== null,
             persistedCategory: results.answerComparison.q1.wrongReason?.categories?.[0] || '',
             annotationWrites,
@@ -389,6 +392,7 @@ async function testReviewRuntimeBehaviors(page) {
     });
     assert.deepEqual(wrongReasonUi, {
         inlineCheckboxes: 10,
+        inlineEnabled: true,
         explanationIsRed: true,
         persistedCategory: '定位错误',
         annotationWrites: 1,

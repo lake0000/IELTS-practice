@@ -6647,6 +6647,12 @@
         const controls = getPracticeFormControls();
         controls.forEach((control) => {
             if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
+                // 错因属于已提交结果的 annotation，不是答题输入。即使复盘页锁定作答，
+                // 也必须允许在题目旁和结果表中补充、取消或修正错因。
+                if (typeof control.closest === 'function' && control.closest('.wrong-reason-controls')) {
+                    control.disabled = false;
+                    return;
+                }
                 // review、普通进行中练习、以及已回传 recordId 的结果页允许编辑笔记；
                 // 只读/计时锁定/背诵模式仍保持禁用，避免改动无法保存或破坏答题流程。
                 const canEditNotes = canEditReadingNotes();
