@@ -53,3 +53,7 @@
 | 2026-11-05 | 套题三篇中文名组件测试 | 通过；复盘视图契约 19/19，断言三篇中文名与“导出本套”同时存在 |
 | 2026-11-05 | 套题卡 Playwright 几何回归 | 通过；桌面与 700px 下可见 8 张套题卡均为 139px，与普通卡等高；名称全部在边界内且无标题/统计/同级重叠 |
 | 2026-11-05 | 11 月表格与 manifest 标签审计 | 139/140 条可对应；对应项的 P1/P2/P3 与 74 高频、65 中频标签一致；唯一缺失为表格第 68 行 `Muscle Loss / 肌肉流失 / 中频` |
+| 2026-11-06 | `node --check js/runtime/unifiedReadingPage.js` | 通过；阅读页运行时代码语法有效。 |
+| 2026-11-06 | `node developer/tests/js/unifiedReadingReviewRegression.test.js` | 通过；新增断言覆盖错题红色讲解、题目旁 10 个复选框、错因 annotation 保存，以及保存后题号仍为 `incorrect`。 |
+| 2026-11-06 | `unifiedReadingCoreRegression`、`unifiedReadingResultOrder`、`readingInteractionRegression` | 通过；提交/计时/评分、结果题号排序及回放高亮和套题锁定均未回归。 |
+| 2026-11-06 | `node scripts/build-bundles.mjs` + `--check` | 通过；18 个发布产物同步。保留 8 条新版既有符号冲突非阻断告警。 |

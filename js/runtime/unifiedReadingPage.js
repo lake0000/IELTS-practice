@@ -10,6 +10,7 @@
     const NOTE_EDITOR_SAVE_DEBOUNCE_MS = 450;
     const NOTE_ROW_LONG_PRESS_MS = 100;
     const EXPLANATION_STYLE_ID = 'reading-explanation-style';
+    const QUESTION_TYPOGRAPHY_STYLE_ID = 'reading-question-typography-style';
     const MEMORIZE_STYLE_ID = 'reading-memorize-style';
     const READING_NOTE_STYLE_ID = 'reading-note-style';
     const READING_DISPLAY_CONTROL_STYLE_ID = 'reading-display-control-style';
@@ -41,7 +42,8 @@
         '.reading-explanation-card',
         '.reading-group-explanation',
         '.reading-question-explanation',
-        '.reading-question-explanation-list'
+        '.reading-question-explanation-list',
+        '.reading-inline-wrong-reason'
     ].join(', ');
     const EXPLANATION_SPLIT_KINDS = new Set([
         'single_choice',
@@ -3017,6 +3019,14 @@
             .reading-question-explanation {
                 margin-top: 8px;
             }
+            .reading-question-explanation.is-incorrect {
+                border-color: rgba(220, 38, 38, 0.28);
+                border-left-color: rgba(220, 38, 38, 0.92);
+                background: rgba(254, 242, 242, 0.86);
+            }
+            .reading-question-explanation.is-incorrect .reading-explanation-card__label {
+                color: #b91c1c;
+            }
             .reading-question-explanation-list {
                 margin-top: 10px;
                 padding: 10px 12px;
@@ -3031,6 +3041,51 @@
             }
             .reading-question-explanation-list .reading-question-explanation-item + .reading-question-explanation-item {
                 margin-top: 8px;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function ensureQuestionTypographyStyles() {
+        if (document.getElementById(QUESTION_TYPOGRAPHY_STYLE_ID)) return;
+        const style = document.createElement('style');
+        style.id = QUESTION_TYPOGRAPHY_STYLE_ID;
+        style.textContent = `
+            /* Generated source uses a mixture of p/li/div/headings. Keep the question
+               copy on one readable scale while retaining a small, clear heading hierarchy. */
+            #question-groups .unified-group .group {
+                font-size: 16px;
+                line-height: 1.6;
+            }
+            #question-groups .unified-group .group > p,
+            #question-groups .unified-group .group .question-item,
+            #question-groups .unified-group .group .question-item > p,
+            #question-groups .unified-group .group li,
+            #question-groups .unified-group .group td,
+            #question-groups .unified-group .group .summary-completion,
+            #question-groups .unified-group .group .question-row {
+                font-size: inherit;
+                line-height: inherit;
+            }
+            #question-groups .unified-group .group h4 {
+                margin: 0 0 9px;
+                font-size: 1.06em;
+                line-height: 1.4;
+            }
+            #question-groups .unified-group .group h5 {
+                margin: 16px 0 6px;
+                font-size: 1em;
+                line-height: 1.45;
+            }
+            #question-groups .unified-group .group p { margin: 0 0 10px; }
+            #question-groups .unified-group .group ul,
+            #question-groups .unified-group .group ol { margin: 7px 0 12px; padding-left: 1.35em; }
+            #question-groups .unified-group .group li + li { margin-top: 5px; }
+            #question-groups .unified-group .group input,
+            #question-groups .unified-group .group select,
+            #question-groups .unified-group .group textarea { font-size: 1em; line-height: 1.35; }
+            @media (max-width: 720px) {
+                #question-groups .unified-group .group { font-size: 15px; }
             }
         `;
         document.head.appendChild(style);
@@ -3166,6 +3221,10 @@
         return card;
     }
 
+    function isIncorrectQuestion(questionId) {
+        return state.lastResults?.answerComparison?.[questionId]?.isCorrect === false;
+    }
+
     function resolveGroupMarkup(group) {
         const primary = String(group?.bodyHtml || '').trim();
         const fallback = String(group?.leadHtml || group?.html || '').trim();
@@ -3206,6 +3265,7 @@
 
     function renderDataset(dataset) {
         clearExplanations();
+        ensureQuestionTypographyStyles();
         const passageHtml = (dataset.passage?.blocks || [])
             .map((block) => block?.bodyHtml || block?.html || '')
             .join('\n');
@@ -4233,7 +4293,13 @@
             if (!text) return;
             const container = locateQuestionContainer(groupEl, questionId);
             if (container) {
-                const card = createExplanationCard(`Q${number} 讲解`, text, 'reading-question-explanation');
+                if (isIncorrectQuestion(questionId)) {
+                    container.appendChild(createInlineWrongReasonEditor(questionId));
+                }
+                const explanationClass = isIncorrectQuestion(questionId)
+                    ? 'reading-question-explanation is-incorrect'
+                    : 'reading-question-explanation';
+                const card = createExplanationCard(`Q${number} 讲解`, text, explanationClass);
                 container.appendChild(card);
             } else {
                 fallback.push({ number, text });
@@ -4317,6 +4383,7 @@
         }
         renderPassageExplanations();
         renderQuestionExplanations();
+        attachWrongReasonEditors(dom.groups || document);
         return true;
     }
 
@@ -5847,33 +5914,51 @@
         style.id = 'reading-wrong-reason-style';
         style.textContent = `
             .wrong-reason-cell { min-width: 230px; }
-            .wrong-reason-controls { display: grid; gap: 6px; }
-            .wrong-reason-select, .wrong-reason-note { width: 100%; box-sizing: border-box; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #111827; font-size: 12px; }
-            .wrong-reason-select { min-height: 76px; padding: 3px; }
+            .wrong-reason-controls { display: grid; gap: 8px; padding: 9px 10px; border: 1px solid rgba(148, 163, 184, 0.76); border-radius: 8px; background: #fff; }
+            .wrong-reason-controls--inline { margin: 10px 0 8px; border-left: 3px solid #dc2626; background: #fff7f7; }
+            .wrong-reason-category-list { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 0; padding: 0; border: 0; }
+            .wrong-reason-category-list legend { width: 100%; margin: 0 0 1px; padding: 0; color: #991b1b; font-size: 12px; font-weight: 700; }
+            .wrong-reason-category { display: inline-flex; align-items: center; gap: 5px; color: #334155; font-size: 12px; line-height: 1.35; cursor: pointer; }
+            .wrong-reason-checkbox { width: 15px; height: 15px; margin: 0; accent-color: #dc2626; cursor: pointer; }
+            .wrong-reason-note { width: 100%; box-sizing: border-box; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #111827; font-size: 12px; }
             .wrong-reason-note { min-height: 48px; padding: 6px 8px; resize: vertical; }
             .wrong-reason-save { justify-self: start; border: 1px solid #2563eb; border-radius: 6px; padding: 5px 10px; background: #eff6ff; color: #1d4ed8; cursor: pointer; }
             .wrong-reason-save[data-state="saved"] { border-color: #059669; background: #ecfdf5; color: #047857; }
             .wrong-reason-save[data-state="error"] { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
-            body.dark-mode .wrong-reason-select, body.dark-mode .wrong-reason-note { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+            body.dark-mode .wrong-reason-controls { background: #172033; border-color: #475569; }
+            body.dark-mode .wrong-reason-controls--inline { background: rgba(127, 29, 29, 0.2); }
+            body.dark-mode .wrong-reason-category { color: #e2e8f0; }
+            body.dark-mode .wrong-reason-note { background: #0f172a; color: #e2e8f0; border-color: #475569; }
         `;
         document.head.appendChild(style);
     }
 
-    function renderWrongReasonEditor(entry) {
-        if (entry.isCorrect !== false) return '<td class="wrong-reason-cell">—</td>';
+    function wrongReasonControlsHtml(entry, variant = 'table') {
         const normalized = normalizeWrongReason(entry.wrongReason) || { categories: [], note: '' };
         const selected = new Set(normalized.categories || []);
         const options = WRONG_REASON_OPTIONS.map((value) => (
-            `<option value="${escapeHtml(value)}"${selected.has(value) ? ' selected' : ''}>${escapeHtml(value)}</option>`
+            `<label class="wrong-reason-category"><input class="wrong-reason-checkbox" type="checkbox" value="${escapeHtml(value)}"${selected.has(value) ? ' checked' : ''}>${escapeHtml(value)}</label>`
         )).join('');
-        return `
-            <td class="wrong-reason-cell">
-                <div class="wrong-reason-controls" data-question-id="${escapeHtml(entry.questionId)}">
-                    <select class="wrong-reason-select" multiple size="4" aria-label="错因（可多选）">${options}</select>
-                    <textarea class="wrong-reason-note" placeholder="补充说明（可选）">${escapeHtml(normalized.note || '')}</textarea>
-                    <button type="button" class="wrong-reason-save">保存错因</button>
-                </div>
-            </td>`;
+        return `<div class="wrong-reason-controls wrong-reason-controls--${variant}${variant === 'inline' ? ' reading-inline-wrong-reason' : ''}" data-question-id="${escapeHtml(entry.questionId)}">
+            <fieldset class="wrong-reason-category-list">
+                <legend>错因（可多选，可取消）</legend>
+                ${options}
+            </fieldset>
+            <textarea class="wrong-reason-note" placeholder="补充错因（可选）">${escapeHtml(normalized.note || '')}</textarea>
+            <button type="button" class="wrong-reason-save">保存错因</button>
+        </div>`;
+    }
+
+    function renderWrongReasonEditor(entry) {
+        if (entry.isCorrect !== false) return '<td class="wrong-reason-cell">—</td>';
+        return `<td class="wrong-reason-cell">${wrongReasonControlsHtml(entry)}</td>`;
+    }
+
+    function createInlineWrongReasonEditor(questionId) {
+        const entry = state.lastResults?.answerComparison?.[questionId] || { questionId, isCorrect: false };
+        const template = document.createElement('template');
+        template.innerHTML = wrongReasonControlsHtml(entry, 'inline');
+        return template.content.firstElementChild;
     }
 
     function collectCurrentWrongReasons() {
@@ -5896,9 +5981,9 @@
         const questionId = String(container?.dataset?.questionId || '').trim();
         if (!questionId || state.wrongReasonSavingIds.has(questionId)) return false;
         const button = container.querySelector('.wrong-reason-save');
-        const select = container.querySelector('.wrong-reason-select');
         const note = container.querySelector('.wrong-reason-note');
-        const categories = Array.from(select?.selectedOptions || []).map((option) => option.value).filter(Boolean);
+        const categories = Array.from(container.querySelectorAll('.wrong-reason-checkbox:checked'))
+            .map((input) => input.value).filter(Boolean);
         const reasonNote = String(note?.value || '').trim();
         const reason = categories.length || reasonNote ? {
             category: categories[0] || '', categories, note: reasonNote, updatedAt: new Date().toISOString()
@@ -5934,10 +6019,18 @@
             } else {
                 throw new Error('练习记录尚未保存，请稍后再试');
             }
-            const entry = state.lastResults?.answerComparison?.[questionId];
+            const results = state.lastResults;
+            const entry = results?.answerComparison?.[questionId];
             if (entry) entry.wrongReason = reason;
             state.wrongReasonDirtyIds.delete(questionId);
-            if (button) { button.dataset.state = 'saved'; button.textContent = '已保存'; }
+            syncWrongReasonEditors(questionId, reason, 'saved');
+            // 注释保存不能影响答题结果。同步完成后只重新应用已有结果与导航状态，
+            // 以防异步持久化期间其它监听器重绘了题号条或选项的红绿状态。
+            if (results?.answerComparison) {
+                state.lastResults = results;
+                applyResultsToQuestionArea(results);
+                updateNavStatuses(results);
+            }
             return true;
         } catch (error) {
             if (button) { button.dataset.state = 'error'; button.textContent = '保存失败，重试'; }
@@ -5959,16 +6052,38 @@
         });
     }
 
-    function attachWrongReasonEditors() {
+    function syncWrongReasonEditors(questionId, reason, status = '') {
+        document.querySelectorAll('.wrong-reason-controls').forEach((editor) => {
+            if (String(editor.dataset.questionId || '') !== String(questionId)) return;
+            const selected = new Set(reason?.categories || []);
+            editor.querySelectorAll('.wrong-reason-checkbox').forEach((input) => {
+                input.checked = selected.has(input.value);
+            });
+            const note = editor.querySelector('.wrong-reason-note');
+            if (note) note.value = reason?.note || '';
+            const button = editor.querySelector('.wrong-reason-save');
+            if (button && status) {
+                button.dataset.state = status;
+                button.textContent = status === 'saved' ? '已保存' : '保存错因';
+            }
+        });
+    }
+
+    function attachWrongReasonEditors(root = document) {
         installWrongReasonUnloadGuard();
-        dom.results?.querySelectorAll?.('.wrong-reason-controls').forEach((container) => {
+        root.querySelectorAll?.('.wrong-reason-controls').forEach((container) => {
+            if (container.dataset.wrongReasonWired === 'true') return;
+            container.dataset.wrongReasonWired = 'true';
             const questionId = String(container.dataset.questionId || '');
             const markDirty = () => {
                 state.wrongReasonDirtyIds.add(questionId);
-                const button = container.querySelector('.wrong-reason-save');
-                if (button) { button.dataset.state = 'dirty'; button.textContent = '保存错因'; }
+                document.querySelectorAll('.wrong-reason-controls').forEach((editor) => {
+                    if (String(editor.dataset.questionId || '') !== questionId) return;
+                    const button = editor.querySelector('.wrong-reason-save');
+                    if (button) { button.dataset.state = 'dirty'; button.textContent = '保存错因'; }
+                });
             };
-            container.querySelector('.wrong-reason-select')?.addEventListener('change', markDirty);
+            container.querySelectorAll('.wrong-reason-checkbox').forEach((input) => input.addEventListener('change', markDirty));
             container.querySelector('.wrong-reason-note')?.addEventListener('input', markDirty);
             container.querySelector('.wrong-reason-save')?.addEventListener('click', () => saveWrongReasonEditor(container));
         });
@@ -6840,6 +6955,10 @@
                     };
                 },
                 renderResults,
+                renderDataset,
+                renderQuestionExplanations,
+                attachWrongReasonEditors,
+                saveWrongReasonEditor,
                 updateNavStatuses,
                 renderTimer,
                 handleSubmit,

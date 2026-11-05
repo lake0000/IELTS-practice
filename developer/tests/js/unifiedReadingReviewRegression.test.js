@@ -329,6 +329,73 @@ async function testReviewRuntimeBehaviors(page) {
     assert.equal(grading.rows, 3, 'renderResults must build one comparison row per question');
     assert.ok(grading.summary.includes('1 / 3'), `results summary must report the score, received: ${grading.summary}`);
 
+    const wrongReasonUi = await page.evaluate(async () => {
+        const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
+        const dataset = {
+            meta: { title: 'Wrong reason controls', category: 'P1' },
+            questionGroups: [{
+                groupId: 'wrong-reason-group',
+                kind: 'summary_completion',
+                questionIds: ['q1'],
+                bodyHtml: '<div class="group"><div class="question-item" id="q1-anchor"><p><strong>1</strong> A deliberately wrong answer <input name="q1" value="wrong"></p></div></div>'
+            }],
+            questionOrder: ['q1'],
+            answerKey: { q1: 'right' }
+        };
+        const results = hooks.buildResultsFromAnswers(dataset, { q1: 'wrong' });
+        const previousAppData = window.AppData;
+        let annotationWrites = 0;
+        window.AppData = {
+            practice: {
+                updateAnnotations: async () => { annotationWrites += 1; }
+            }
+        };
+        hooks.setTestState({
+            examId: 'wrong-reason-controls',
+            reviewRecordId: 'record-wrong-reason-controls',
+            dataset,
+            explanation: {
+                questionExplanations: [{
+                    mode: 'per_question', questionRange: { start: 1, end: 1 },
+                    items: [{ questionNumber: 1, text: 'The supplied answer is intentionally incorrect.' }]
+                }]
+            },
+            lastResults: results,
+            suiteSessionId: null,
+            reviewMode: true,
+            readOnly: true
+        });
+        hooks.renderDataset(dataset);
+        hooks.renderResults(results);
+        hooks.renderQuestionExplanations();
+        hooks.attachWrongReasonEditors(document);
+        hooks.updateNavStatuses(results);
+
+        const inline = document.querySelector('.reading-inline-wrong-reason[data-question-id="q1"]');
+        const checkbox = inline.querySelector('.wrong-reason-checkbox');
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+        await hooks.saveWrongReasonEditor(inline);
+        const result = {
+            inlineCheckboxes: inline.querySelectorAll('.wrong-reason-checkbox').length,
+            explanationIsRed: document.querySelector('.reading-question-explanation.is-incorrect') !== null,
+            persistedCategory: results.answerComparison.q1.wrongReason?.categories?.[0] || '',
+            annotationWrites,
+            navStillIncorrect: document.querySelector('.q-item[data-question-id="q1"]')?.classList.contains('incorrect') || false,
+            optionStillWrong: document.querySelector('#q1-anchor')?.textContent.includes('deliberately wrong') || false
+        };
+        window.AppData = previousAppData;
+        return result;
+    });
+    assert.deepEqual(wrongReasonUi, {
+        inlineCheckboxes: 10,
+        explanationIsRed: true,
+        persistedCategory: '定位错误',
+        annotationWrites: 1,
+        navStillIncorrect: true,
+        optionStillWrong: true
+    }, 'wrong-answer review must expose checkbox controls beside the question, use a red explanation, and preserve result navigation after saving');
+
     const replay = await page.evaluate(async () => {
         const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
         const dataset = {
