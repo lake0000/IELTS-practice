@@ -218,6 +218,32 @@ test('历史卡片：只有入队记录才带徽标与复盘入口', () => {
     assert.strictEqual(bulk.querySelectorAll('.record-review-badge').length, 1, '批量删除态仍可显示徽标');
 });
 
+test('套题历史卡片在固定卡片内容区显示三篇中文名', () => {
+    const harness = createHarness();
+    const renderer = harness.window.PracticeHistoryRenderer;
+    const node = renderer.createRecordNode({
+        id: 'suite-three-passages',
+        title: '11月套题练习',
+        date: '2026-11-04T00:00:00.000Z',
+        duration: 3600,
+        percentage: 75,
+        suiteEntrySummaries: [
+            { category: 'P1', title: 'The History of Tea 茶叶简史' },
+            { category: 'P2', title: 'Corporate Social Responsibility 企业社会责任' },
+            { category: 'P3', title: 'Book Review 城市的胜利' }
+        ]
+    }, { reviewQueue: reviewQueue([]) });
+
+    const names = node.querySelectorAll('.suite-passage-name');
+    assert.strictEqual(names.length, 3, '套题卡片必须显示三篇文章');
+    assert.deepStrictEqual(
+        names.map((name) => name.querySelector('.suite-passage-name__title').textContent),
+        ['茶叶简史', '企业社会责任', '城市的胜利'],
+        '卡片只显示中文名，不重复英文长标题'
+    );
+    assert.strictEqual(node.querySelectorAll('[data-record-action=export-wrong]')[0].textContent, '导出本套');
+});
+
 test('空状态区分普通模式与复盘模式', () => {
     const harness = createHarness();
     const renderer = harness.window.PracticeHistoryRenderer;

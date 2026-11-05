@@ -2641,6 +2641,31 @@
         return tags;
     }
 
+    function historySuitePassageNames(record) {
+        var entries = record && Array.isArray(record.suiteEntrySummaries)
+            ? record.suiteEntrySummaries.slice(0, 3) : [];
+        return entries.map(function (entry, index) {
+            var metadata = entry && entry.metadata && typeof entry.metadata === 'object' ? entry.metadata : {};
+            var explicitChinese = entry && (entry.chineseTitle || entry.titleZh || entry.zhTitle)
+                || metadata.chineseTitle || metadata.titleZh || metadata.zhTitle || '';
+            var sourceTitle = explicitChinese || (entry && (entry.title || entry.examTitle)) || metadata.examTitle || '';
+            var title = String(sourceTitle || '').trim();
+            if (!explicitChinese) {
+                // 套题标题偶尔以“剑十”等中文开头，真正的篇章中文名仍位于末尾。
+                // 只取末尾中文短语，避免把中间英文整段挤进固定高度卡片。
+                var trailingChinese = title.match(/([\u3400-\u9fff][\u3400-\u9fff（）()·《》“”‘’、，：；？！\s]*)$/);
+                if (trailingChinese) title = trailingChinese[1].trim();
+            }
+            title = title.replace(/^[\s\-–—:：·|]+/, '').trim();
+            var category = entry && (entry.category || (entry.readingAnalytics && entry.readingAnalytics.category))
+                || metadata.category || ('P' + (index + 1));
+            return {
+                category: String(category || ('P' + (index + 1))).toUpperCase(),
+                title: title || ('第' + (index + 1) + '篇')
+            };
+        });
+    }
+
     /**
      * 复盘徽标只读 listReviewQueue 投影出来的 reviewState，不在 UI 侧推演调度。
      * 返回 null 表示这条记录没有复盘计划（满分 / 听力 / 旧历史），此时既不显示徽标，
@@ -2691,6 +2716,8 @@
         }
         var wrongReasonSummary = historyWrongReasonSummary(record);
         var metaTags = historyMetaTags(record);
+        var suitePassages = historySuitePassageNames(record);
+        var isSuiteRecord = suitePassages.length > 0;
 
         var recordId = '';
         if (record && record.id != null) {
@@ -2739,7 +2766,8 @@
         }
 
         item.appendChild(selection);
-        var infoClass = 'record-info' + (bulkDeleteMode ? ' record-info-selectable' : '');
+        var infoClass = 'record-info' + (bulkDeleteMode ? ' record-info-selectable' : '')
+            + (isSuiteRecord ? ' record-info--suite' : '');
         var info = createNode('div', { className: infoClass }, [
             createNode('a', {
                 href: '#',
@@ -2750,6 +2778,15 @@
             ]),
             metaTags.length ? createNode('div', { className: 'history-meta-tags', 'aria-label': '篇章标签' }, metaTags.map(function (tag) {
                 return createNode('span', { className: 'history-meta-tag history-meta-tag--' + tag.kind }, tag.label);
+            })) : null,
+            isSuiteRecord ? createNode('div', {
+                className: 'suite-passage-names',
+                'aria-label': '套题文章中文名'
+            }, suitePassages.map(function (passage) {
+                return createNode('span', { className: 'suite-passage-name' }, [
+                    createNode('strong', { className: 'suite-passage-name__category' }, passage.category),
+                    createNode('span', { className: 'suite-passage-name__title' }, passage.title)
+                ]);
             })) : null,
             createNode('div', { className: 'record-meta-line' }, [
                 createNode('small', { className: 'record-date' }, record && record.date ? new Date(record.date).toLocaleString() : '未知时间'),
@@ -2803,7 +2840,6 @@
         var actions = null;
         if (!bulkDeleteMode) {
             var actionChildren = [];
-            var isSuiteRecord = Boolean(record && Array.isArray(record.suiteEntrySummaries) && record.suiteEntrySummaries.length);
             actionChildren.push(createNode('button', {
                 type: 'button',
                 className: 'export-wrong-record-btn',
@@ -2985,7 +3021,9 @@
     };
 
     historyRenderer.helpers.computeSuiteEntriesSignature = function (record) {
-        var entries = record && Array.isArray(record.suiteEntries) ? record.suiteEntries : [];
+        var entries = record && Array.isArray(record.suiteEntries) && record.suiteEntries.length
+            ? record.suiteEntries
+            : (record && Array.isArray(record.suiteEntrySummaries) ? record.suiteEntrySummaries : []);
         return entries.map(function (entry, index) {
             if (!entry || typeof entry !== 'object') {
                 return 'idx' + index;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.2-fix",
-  "buildId": "sha256:c9b26fa256960cf04058e15a0b83b95895a190c4a79e002b7b729fe8b270b145",
+  "buildId": "sha256:62a9089c5b278224fd8f2def3b34ac526c7d0670b72d8e36223769640cc6e468",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -524,7 +524,7 @@
     },
     {
       "path": "css/main.css",
-      "sha256": "ff75266d8afc6fee00fe1eab4cc5eca2a7ad44fb03d0bb15c5430ed313848931"
+      "sha256": "b90077a096194e00ae79dcb18264954f3d2f92b5494bb5bb74f11bece8b60ed7"
     },
     {
       "path": "css/onboarding.css",
@@ -548,7 +548,7 @@
     },
     {
       "path": "js/bundles/browse.bundle.js",
-      "sha256": "d3b7b0338993b92ec768ce17702175185f6c1a4394be81d208d3a960bb2dadf4"
+      "sha256": "e243bc74514eb8eefdefbb4180c0699b4de345790749e4a3d34e910cc73b8a4c"
     },
     {
       "path": "js/bundles/core-foundation.bundle.js",
@@ -976,97 +976,97 @@
       {
         "source": "js/views/legacyViewBundle.js",
         "startLine": 784,
-        "endLine": 5295,
+        "endLine": 5333,
         "sourceStartLine": 1
       },
       {
         "source": "js/data/practiceRecordSource.js",
-        "startLine": 5299,
-        "endLine": 5497,
+        "startLine": 5337,
+        "endLine": 5535,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/examActions.js",
-        "startLine": 5501,
-        "endLine": 7661,
+        "startLine": 5539,
+        "endLine": 7699,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/spellingErrorCollector.js",
-        "startLine": 7665,
-        "endLine": 8975,
+        "startLine": 7703,
+        "endLine": 9013,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/examSessionMixin.js",
-        "startLine": 8979,
-        "endLine": 16310,
+        "startLine": 9017,
+        "endLine": 16348,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/practiceReviewFlow.js",
-        "startLine": 16314,
-        "endLine": 16611,
+        "startLine": 16352,
+        "endLine": 16649,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/browseController.js",
-        "startLine": 16615,
-        "endLine": 17285,
+        "startLine": 16653,
+        "endLine": 17323,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/PDFHandler.js",
-        "startLine": 17289,
-        "endLine": 17721,
+        "startLine": 17327,
+        "endLine": 17759,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/BrowseStateManager.js",
-        "startLine": 17725,
-        "endLine": 18287,
+        "startLine": 17763,
+        "endLine": 18325,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/suiteBackGuard.js",
-        "startLine": 18291,
-        "endLine": 18460,
+        "startLine": 18329,
+        "endLine": 18498,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/answerMatchCore.js",
-        "startLine": 18464,
-        "endLine": 18678,
+        "startLine": 18502,
+        "endLine": 18716,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/answerComparisonUtils.js",
-        "startLine": 18682,
-        "endLine": 19565,
+        "startLine": 18720,
+        "endLine": 19603,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/BrowsePreferencesUtils.js",
-        "startLine": 19569,
-        "endLine": 20601,
+        "startLine": 19607,
+        "endLine": 20639,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/browseLearningControls.js",
-        "startLine": 20605,
-        "endLine": 20866,
+        "startLine": 20643,
+        "endLine": 20904,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/interruptedPracticeHistory.js",
-        "startLine": 20870,
-        "endLine": 21075,
+        "startLine": 20908,
+        "endLine": 21113,
         "sourceStartLine": 1
       },
       {
         "source": "js/main.js",
-        "startLine": 21079,
-        "endLine": 26908,
+        "startLine": 21117,
+        "endLine": 26946,
         "sourceStartLine": 1
       }
     ],
