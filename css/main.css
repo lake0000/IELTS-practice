@@ -3530,9 +3530,9 @@ body.no-scroll {
 
 .suite-passage-name {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-columns: 22px max-content minmax(0, 1fr);
     align-items: start;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
     font-size: 11px;
     line-height: 1.22;
@@ -3545,6 +3545,21 @@ body.no-scroll {
     color: #1d4ed8;
     font-size: 10px;
     letter-spacing: 0.02em;
+}
+
+.suite-passage-name__frequency {
+    align-self: start;
+    min-height: 14px;
+    padding: 1px 4px;
+    border: 1px solid rgba(20, 184, 166, 0.34);
+    border-radius: 999px;
+    background: rgba(204, 251, 241, 0.72);
+    color: #0f766e;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
 }
 
 .suite-passage-name__title {

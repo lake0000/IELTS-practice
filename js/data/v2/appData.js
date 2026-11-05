@@ -418,6 +418,12 @@
             if (!hasOwn(metadata, 'libraryConfigurationId') && hasOwn(candidate, 'libraryConfigurationId')) {
                 metadata.libraryConfigurationId = candidate.libraryConfigurationId;
             }
+            if (!hasOwn(metadata, 'category') && hasOwn(candidate, 'category')) {
+                metadata.category = candidate.category;
+            }
+            if (!hasOwn(metadata, 'frequency') && hasOwn(candidate, 'frequency')) {
+                metadata.frequency = candidate.frequency;
+            }
         }
         const totalQuestions = firstNonNegative(entry.totalQuestions, scoreInfo.totalQuestions, scoreInfo.total, realScoreInfo.totalQuestions, realScoreInfo.total) ?? 0;
         const correctAnswers = firstNonNegative(entry.correctAnswers, scoreInfo.correctAnswers, scoreInfo.correct, realScoreInfo.correctAnswers, realScoreInfo.correct) ?? 0;
@@ -437,9 +443,11 @@
             examId: entry.examId || metadata.examId || null,
             title: entry.title || entry.examTitle || metadata.examTitle || metadata.title || '',
             type: entry.type || metadata.type || fallbackType,
+            category: entry.category || metadata.category || null,
+            frequency: entry.frequency || metadata.frequency || null,
             date: entry.date || entry.completedAt || entry.timestamp || null,
             completedAt: entry.completedAt || entry.endTime || rawData.completedAt || rawData.endTime || null,
-            metadata: Object.fromEntries(['libraryConfigurationId', 'dataSource', 'source']
+            metadata: Object.fromEntries(['libraryConfigurationId', 'dataSource', 'source', 'category', 'frequency']
                 .filter((field) => Object.prototype.hasOwnProperty.call(metadata, field))
                 .map((field) => [field, clone(metadata[field])])),
             duration: Number(entry.duration ?? scoreInfo.duration ?? realScoreInfo.duration ?? 0) || 0,

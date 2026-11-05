@@ -220,6 +220,7 @@ test('历史卡片：只有入队记录才带徽标与复盘入口', () => {
 
 test('套题历史卡片在固定卡片内容区显示三篇中文名', () => {
     const harness = createHarness();
+    harness.window.formatFrequencyLabel = (value) => ({ high: '高频', medium: '中频', low: '低频' }[value] || value);
     const renderer = harness.window.PracticeHistoryRenderer;
     const node = renderer.createRecordNode({
         id: 'suite-three-passages',
@@ -228,9 +229,9 @@ test('套题历史卡片在固定卡片内容区显示三篇中文名', () => {
         duration: 3600,
         percentage: 75,
         suiteEntrySummaries: [
-            { category: 'P1', title: 'The History of Tea 茶叶简史' },
-            { category: 'P2', title: 'Corporate Social Responsibility 企业社会责任' },
-            { category: 'P3', title: 'Book Review 城市的胜利' }
+            { category: 'P1', frequency: 'high', title: 'The History of Tea 茶叶简史' },
+            { category: 'P2', frequency: 'medium', title: 'Corporate Social Responsibility 企业社会责任' },
+            { category: 'P3', frequency: 'low', title: 'Book Review 城市的胜利' }
         ]
     }, { reviewQueue: reviewQueue([]) });
 
@@ -240,6 +241,11 @@ test('套题历史卡片在固定卡片内容区显示三篇中文名', () => {
         names.map((name) => name.querySelector('.suite-passage-name__title').textContent),
         ['茶叶简史', '企业社会责任', '城市的胜利'],
         '卡片只显示中文名，不重复英文长标题'
+    );
+    assert.deepStrictEqual(
+        names.map((name) => name.querySelector('.suite-passage-name__frequency').textContent),
+        ['高频', '中频', '低频'],
+        'P1/P2/P3 标签旁必须显示各自的频次'
     );
     assert.strictEqual(node.querySelectorAll('[data-record-action=export-wrong]')[0].textContent, '导出本套');
 });

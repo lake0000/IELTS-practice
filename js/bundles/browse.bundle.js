@@ -3442,9 +3442,13 @@ class VirtualScroller {
             title = title.replace(/^[\s\-–—:：·|]+/, '').trim();
             var category = entry && (entry.category || (entry.readingAnalytics && entry.readingAnalytics.category))
                 || metadata.category || ('P' + (index + 1));
+            var frequency = entry && entry.frequency || metadata.frequency || '';
+            var frequencyLabel = frequency && typeof global.formatFrequencyLabel === 'function'
+                ? global.formatFrequencyLabel(frequency) : String(frequency || '');
             return {
                 category: String(category || ('P' + (index + 1))).toUpperCase(),
-                title: title || ('第' + (index + 1) + '篇')
+                title: title || ('第' + (index + 1) + '篇'),
+                frequency: frequencyLabel && frequencyLabel !== '未分级' ? frequencyLabel : ''
             };
         });
     }
@@ -3568,6 +3572,10 @@ class VirtualScroller {
             }, suitePassages.map(function (passage) {
                 return createNode('span', { className: 'suite-passage-name' }, [
                     createNode('strong', { className: 'suite-passage-name__category' }, passage.category),
+                    passage.frequency ? createNode('span', {
+                        className: 'suite-passage-name__frequency',
+                        title: passage.frequency
+                    }, passage.frequency) : null,
                     createNode('span', { className: 'suite-passage-name__title' }, passage.title)
                 ]);
             })) : null,

@@ -1863,6 +1863,8 @@ async function run() {
         suiteEntries: [{
             examId: 'reading-child',
             title: 'Child',
+            category: 'P2',
+            frequency: 'medium',
             correctAnswers: { q1: 'A', q2: 'B' },
             scoreInfo: { correct: 1, total: 2 },
             answers: { 1: 'A' },
@@ -1882,6 +1884,8 @@ async function run() {
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].totalQuestions, 2);
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].accuracy, 0.5);
     assert.strictEqual(suiteLight.suiteEntrySummaries[0].type, 'reading');
+    assert.strictEqual(suiteLight.suiteEntrySummaries[0].category, 'P2', '轻量套题子篇必须保留 P1/P2/P3 标签');
+    assert.strictEqual(suiteLight.suiteEntrySummaries[0].frequency, 'medium', '轻量套题子篇必须保留频次标签');
     assert.deepStrictEqual(suiteLight.wrongReasonSummary, {
         version: 1,
         incorrect: 1,
