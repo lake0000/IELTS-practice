@@ -21541,6 +21541,9 @@ async function syncPracticeRecords(options = {}) {
         record && insightsById.has(String(record.id))
             ? Object.assign({}, record, insightsById.get(String(record.id)))
             : record);
+    // 历史套题的旧轻量投影可能早于子篇 frequency 字段：不改写存档，
+    // 仅以当前已加载题库按稳定 examId 补齐展示标签。
+    records = enrichSuiteEntryFrequencyFromLibrary(records, examIndex);
     if (loadMode === 'full') {
         console.log('[System] mode=full 请求已限定为 light 视图刷新；完整记录请直接调用 AppData.practice.list()');
     }
@@ -21753,6 +21756,44 @@ async function listCanonicalPracticeRecords() {
 async function listCanonicalPracticeRecordSummaries() {
     const summaries = await window.AppData.practice.list({ projection: 'light' });
     return Array.isArray(summaries) ? summaries : [];
+}
+
+function enrichSuiteEntryFrequencyFromLibrary(records, examIndex) {
+    const lookup = new Map();
+    (Array.isArray(examIndex) ? examIndex : []).forEach((exam) => {
+        if (!exam || typeof exam !== 'object') return;
+        [exam.examId, exam.id, exam.dataKey].forEach((value) => {
+            const key = String(value || '').trim();
+            if (key && !lookup.has(key)) lookup.set(key, exam);
+        });
+    });
+    if (!lookup.size) return Array.isArray(records) ? records : [];
+
+    return (Array.isArray(records) ? records : []).map((record) => {
+        const entries = Array.isArray(record?.suiteEntrySummaries) ? record.suiteEntrySummaries : [];
+        if (!entries.length) return record;
+        let changed = false;
+        const nextEntries = entries.map((entry) => {
+            if (!entry || typeof entry !== 'object') return entry;
+            const metadata = entry.metadata && typeof entry.metadata === 'object' ? entry.metadata : {};
+            const examId = String(entry.examId || metadata.examId || '').trim();
+            const exam = lookup.get(examId);
+            if (!exam) return entry;
+            const frequency = entry.frequency || metadata.frequency || exam.frequency || exam.metadata?.frequency || '';
+            const category = entry.category || metadata.category || exam.category || exam.metadata?.category || '';
+            if ((entry.frequency || metadata.frequency) && (entry.category || metadata.category)) return entry;
+            changed = true;
+            const nextMetadata = Object.assign({}, metadata);
+            if (!nextMetadata.frequency && frequency) nextMetadata.frequency = frequency;
+            if (!nextMetadata.category && category) nextMetadata.category = category;
+            return Object.assign({}, entry, {
+                frequency: frequency || null,
+                category: category || null,
+                metadata: nextMetadata
+            });
+        });
+        return changed ? Object.assign({}, record, { suiteEntrySummaries: nextEntries }) : record;
+    });
 }
 
 async function resolveActiveExamIndex() {

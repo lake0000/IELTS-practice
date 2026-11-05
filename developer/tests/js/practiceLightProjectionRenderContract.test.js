@@ -50,6 +50,34 @@ function readSource(relativePath) {
     return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 }
 
+function loadSuiteFrequencyEnricher() {
+    const source = readSource(MAIN_SOURCE);
+    const start = source.indexOf('function enrichSuiteEntryFrequencyFromLibrary(');
+    const end = source.indexOf('\nasync function resolveActiveExamIndex()', start);
+    assert.ok(start >= 0 && end > start, 'main.js must provide the suite-frequency presentation enricher');
+    const context = vm.createContext({ Map, Array, Object, String });
+    vm.runInContext(source.slice(start, end), context, { filename: MAIN_SOURCE });
+    return context.enrichSuiteEntryFrequencyFromLibrary;
+}
+
+function testSuiteFrequencyEnrichment() {
+    const enrich = loadSuiteFrequencyEnricher();
+    const records = [{
+        id: 'legacy-suite',
+        suiteEntrySummaries: [{
+            examId: 'p1-medium-249', title: 'Mystery Drawing 达芬奇画作', category: 'P1', frequency: null,
+            metadata: { category: 'P1' }
+        }]
+    }];
+    const result = enrich(records, [{ examId: 'p1-medium-249', category: 'P1', frequency: '中频' }]);
+    assert.strictEqual(result[0].suiteEntrySummaries[0].frequency, '中频',
+        '旧套题子篇缺少频次时，历史页必须按稳定文章 ID 从当前题库补齐');
+    assert.strictEqual(records[0].suiteEntrySummaries[0].frequency, null,
+        '展示补齐不得改写原始历史摘要');
+}
+
+testSuiteFrequencyEnrichment();
+
 function createMemoryStorage() {
     const values = new Map();
     return {

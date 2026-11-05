@@ -57,5 +57,6 @@
 | 2026-11-06 | `node developer/tests/js/unifiedReadingReviewRegression.test.js` | 通过；新增断言覆盖错题红色讲解、题目旁 10 个复选框、错因 annotation 保存，以及保存后题号仍为 `incorrect`。 |
 | 2026-11-06 | 复盘只读状态错因编辑回归 | 通过；题目旁复选框和备注框在 `replay-review` 下均未 disabled，答题输入的锁定规则保持不变。 |
 | 2026-11-06 | 套题子篇频次标签与轻量投影回归 | 通过；历史卡三行断言 P1/P2/P3 旁分别显示高频/中频/低频，AppData v2 断言子篇 `category` 与 `frequency` 在轻量投影中保留。 |
+| 2026-11-06 | 旧套题频次展示补齐 | 通过；真实本地库中“11月06日套题练习1”三个子篇频次为 null，新增回归断言按 `examId` 从当前 manifest 补齐频次且不改写历史摘要。 |
 | 2026-11-06 | `unifiedReadingCoreRegression`、`unifiedReadingResultOrder`、`readingInteractionRegression` | 通过；提交/计时/评分、结果题号排序及回放高亮和套题锁定均未回归。 |
 | 2026-11-06 | `node scripts/build-bundles.mjs` + `--check` | 通过；18 个发布产物同步。保留 8 条新版既有符号冲突非阻断告警。 |
