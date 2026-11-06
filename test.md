@@ -60,3 +60,4 @@
 | 2026-11-06 | 旧套题频次展示补齐 | 通过；真实本地库中“11月06日套题练习1”三个子篇频次为 null，新增回归断言按 `examId` 从当前 manifest 补齐频次且不改写历史摘要。 |
 | 2026-11-06 | `unifiedReadingCoreRegression`、`unifiedReadingResultOrder`、`readingInteractionRegression` | 通过；提交/计时/评分、结果题号排序及回放高亮和套题锁定均未回归。 |
 | 2026-11-06 | `node scripts/build-bundles.mjs` + `--check` | 通过；18 个发布产物同步。保留 8 条新版既有符号冲突非阻断告警。 |
+| 2026-11-06 | 套题错因回显与保留回归 | 通过；构造 P1/P2 同题号套题记录，回放 P1 时复选框与备注预填；保存 P1 后断言 P2 的 `examId::q1` 错因仍存在。 |

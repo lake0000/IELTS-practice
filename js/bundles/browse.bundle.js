@@ -12689,6 +12689,20 @@ class VirtualScroller {
             return bucket;
         },
 
+        _mergeReplayWrongReasons(target, targetExamId, allowUnprefixed) {
+            const bucket = this._isReplayObject(target) ? target : {};
+            const sources = Array.prototype.slice.call(arguments, 3);
+            sources.forEach((source) => {
+                const normalized = this._normalizeReplayAnswerMap(source, targetExamId, allowUnprefixed);
+                Object.entries(normalized).forEach(([questionId, value]) => {
+                    if (!Object.prototype.hasOwnProperty.call(bucket, questionId)) {
+                        bucket[questionId] = this._cloneReviewData(value);
+                    }
+                });
+            });
+            return bucket;
+        },
+
         _normalizeReplayComparison(rawComparison, targetExamId = '', allowUnprefixed = true) {
             const normalized = {};
             if (!this._isReplayObject(rawComparison)) {
@@ -13275,6 +13289,7 @@ class VirtualScroller {
             collect(entry.correctAnswerMap);
             collect(entry.correctAnswers);
             collect(entry.answerComparison);
+            collect(entry.wrongReasons);
             if (Array.isArray(entry.allQuestionIds)) {
                 entry.allQuestionIds.forEach((key) => {
                     const normalized = this._normalizeReplayQuestionKey(key);
@@ -13301,6 +13316,34 @@ class VirtualScroller {
                 record.realData?.correctAnswerMap,
                 record.rawData?.correctAnswerMap
             ];
+            const recordWrongReasonSources = [
+                record.wrongReasons,
+                record.realData?.wrongReasons,
+                record.rawData?.wrongReasons
+            ];
+            // A suite stores its annotations in the parent record under
+            // "examId::questionId".  Preserve that full map for every child so
+            // saving P1 never removes reasons already recorded for P2/P3.
+            const allWrongReasons = {};
+            baseEntries.forEach((rawEntry) => {
+                const entry = this._isReplayObject(rawEntry) ? rawEntry : {};
+                const entryMetadata = this._isReplayObject(entry.metadata) ? entry.metadata : {};
+                const entryExamId = entry.examId || entryMetadata.examId;
+                if (!entryExamId) return;
+                const prefix = isAggregated ? `${entryExamId}::` : '';
+                const add = (source, allowUnprefixed) => {
+                    const normalized = this._normalizeReplayAnswerMap(source, entryExamId, allowUnprefixed);
+                    Object.entries(normalized).forEach(([questionId, value]) => {
+                        const key = `${prefix}${questionId}`;
+                        if (!Object.prototype.hasOwnProperty.call(allWrongReasons, key)) {
+                            allWrongReasons[key] = this._cloneReviewData(value);
+                        }
+                    });
+                };
+                recordWrongReasonSources.forEach((source) => add(source, !isAggregated));
+                [entry.wrongReasons, entry.realData?.wrongReasons, entry.rawData?.wrongReasons]
+                    .forEach((source) => add(source, true));
+            });
 
             const builtEntries = [];
             baseEntries.forEach((rawEntry, index) => {
@@ -13354,6 +13397,13 @@ class VirtualScroller {
                         ...recordCorrectSources
                     );
                 }
+                const wrongReasons = this._mergeReplayWrongReasons(
+                    {}, entryExamId, allowUnprefixed, ...recordWrongReasonSources
+                );
+                this._mergeReplayWrongReasons(
+                    wrongReasons, entryExamId, true,
+                    entry.wrongReasons, entry.realData?.wrongReasons, entry.rawData?.wrongReasons
+                );
 
                 comparison = this._finalizeReplayComparison(answers, correctAnswers, comparison);
                 const sourceScoreInfo = this._resolveReplaySourceScoreInfo(
@@ -13417,6 +13467,9 @@ class VirtualScroller {
                     correctAnswerMap: correctAnswers,
                     correctAnswers,
                     answerComparison: comparison,
+                    wrongReasons,
+                    wrongReasonStore: this._cloneReviewData(allWrongReasons),
+                    wrongReasonStoreIsSuite: isAggregated,
                     scoreInfo,
                     allQuestionIds: [],
                     startTime: entry.startTime

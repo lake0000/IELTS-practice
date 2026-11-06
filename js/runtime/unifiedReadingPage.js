@@ -178,7 +178,10 @@
         windowSessionGeneration: 0,
         wrongReasonDirtyIds: new Set(),
         wrongReasonSavingIds: new Set(),
-        wrongReasonUnloadGuardInstalled: false
+        wrongReasonUnloadGuardInstalled: false,
+        wrongReasonStore: {},
+        wrongReasonStoreIsSuite: false,
+        reviewEntryTotal: 1
     };
 
     let diagnosticTransport = null;
@@ -5970,6 +5973,25 @@
         return map;
     }
 
+    function wrongReasonStorageKey(questionId) {
+        const key = String(questionId || '').trim();
+        const useSuiteKey = state.wrongReasonStoreIsSuite
+            || Number(state.reviewEntryTotal) > 1
+            || Boolean(state.suiteSessionId && state.suite?.inline);
+        return useSuiteKey && state.examId ? `${state.examId}::${key}` : key;
+    }
+
+    function collectWrongReasonStore() {
+        const stored = state.wrongReasonStore && typeof state.wrongReasonStore === 'object'
+            ? Object.assign({}, state.wrongReasonStore)
+            : {};
+        if (Object.keys(stored).length) return stored;
+        Object.entries(collectCurrentWrongReasons()).forEach(([questionId, reason]) => {
+            stored[wrongReasonStorageKey(questionId)] = reason;
+        });
+        return stored;
+    }
+
     function makeWrongReasonOperationId(recordId, questionId) {
         const suffix = global.crypto && typeof global.crypto.randomUUID === 'function'
             ? global.crypto.randomUUID()
@@ -5992,9 +6014,10 @@
         state.wrongReasonSavingIds.add(questionId);
         if (button) { button.disabled = true; button.dataset.state = 'saving'; button.textContent = '保存中…'; }
         try {
-            const wrongReasons = collectCurrentWrongReasons();
-            if (reason) wrongReasons[questionId] = reason;
-            else delete wrongReasons[questionId];
+            const wrongReasons = collectWrongReasonStore();
+            const storageKey = wrongReasonStorageKey(questionId);
+            if (reason) wrongReasons[storageKey] = reason;
+            else delete wrongReasons[storageKey];
             if (recordId && global.AppData?.practice?.updateAnnotations) {
                 await global.AppData.practice.updateAnnotations({
                     recordId,
@@ -6022,6 +6045,7 @@
             const results = state.lastResults;
             const entry = results?.answerComparison?.[questionId];
             if (entry) entry.wrongReason = reason;
+            state.wrongReasonStore = wrongReasons;
             state.wrongReasonDirtyIds.delete(questionId);
             syncWrongReasonEditors(questionId, reason, 'saved');
             // 注释保存不能影响答题结果。同步完成后只重新应用已有结果与导航状态，
@@ -7401,6 +7425,13 @@
             return;
         }
         const replayResults = buildReplayResults(entry);
+        state.wrongReasonStore = entry.wrongReasonStore && typeof entry.wrongReasonStore === 'object'
+            ? JSON.parse(JSON.stringify(entry.wrongReasonStore))
+            : {};
+        state.wrongReasonStoreIsSuite = Boolean(entry.wrongReasonStoreIsSuite);
+        state.reviewEntryTotal = Number.isInteger(data.reviewEntryTotal) && data.reviewEntryTotal > 0
+            ? data.reviewEntryTotal
+            : 1;
         const replayMarks = Array.isArray(data.markedQuestions)
             ? data.markedQuestions
             : (Array.isArray(entry.markedQuestions)

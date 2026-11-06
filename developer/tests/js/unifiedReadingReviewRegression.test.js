@@ -400,6 +400,59 @@ async function testReviewRuntimeBehaviors(page) {
         optionStillWrong: true
     }, 'wrong-answer review must expose checkbox controls beside the question, use a red explanation, and preserve result navigation after saving');
 
+    const replayedWrongReasons = await page.evaluate(async () => {
+        const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
+        const app = Object.assign({}, window.ExamSystemAppMixins.examSession);
+        const entries = app._buildReviewReplayEntriesFromRecord({
+            suiteEntries: [
+                { examId: 'reason-suite-p1', answers: { q1: 'A' }, correctAnswerMap: { q1: 'B' } },
+                { examId: 'reason-suite-p2', answers: { q1: 'C' }, correctAnswerMap: { q1: 'D' } }
+            ],
+            wrongReasons: {
+                'reason-suite-p1::q1': { categories: ['定位错误'], note: 'P1 原有备注' },
+                'reason-suite-p2::q1': { categories: ['原文理解错误'], note: 'P2 原有备注' }
+            }
+        });
+        const p1Entry = entries[0];
+        const dataset = {
+            meta: { title: 'Replay wrong reason', category: 'P1' },
+            questionGroups: [], questionOrder: ['q1'], answerKey: { q1: 'B' }
+        };
+        const previousAppData = window.AppData;
+        let persisted = null;
+        window.AppData = { practice: { updateAnnotations: async ({ patch }) => { persisted = patch.wrongReasons; } } };
+        hooks.setTestOverride('renderExplanations', () => Promise.resolve());
+        hooks.setTestState({
+            examId: 'reason-suite-p1', dataKey: 'reason-suite-p1', dataset,
+            readOnly: false, submitted: false, reviewMode: false, reviewEntryIndex: 0
+        });
+        await hooks.applyReplayRecord({
+            recordId: 'suite-reason-record', reviewEntryIndex: 0, reviewEntryTotal: 2,
+            readOnly: false, entry: p1Entry
+        });
+        const editor = document.querySelector('#results .wrong-reason-controls[data-question-id="q1"]');
+        const initialChecked = editor.querySelector('.wrong-reason-checkbox[value="定位错误"]')?.checked || false;
+        const note = editor.querySelector('.wrong-reason-note');
+        const initialNote = note.value;
+        note.value = 'P1 更新后的备注';
+        await hooks.saveWrongReasonEditor(editor);
+        window.AppData = previousAppData;
+        return {
+            entryReason: p1Entry.wrongReasons.q1?.note || '',
+            initialChecked,
+            initialNote,
+            p1Saved: persisted?.['reason-suite-p1::q1']?.note || '',
+            p2Preserved: persisted?.['reason-suite-p2::q1']?.note || ''
+        };
+    });
+    assert.deepEqual(replayedWrongReasons, {
+        entryReason: 'P1 原有备注',
+        initialChecked: true,
+        initialNote: 'P1 原有备注',
+        p1Saved: 'P1 更新后的备注',
+        p2Preserved: 'P2 原有备注'
+    }, 'replaying a suite must prefill each question\'s saved wrong reason and preserve other passages when saving');
+
     const replay = await page.evaluate(async () => {
         const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
         const dataset = {
