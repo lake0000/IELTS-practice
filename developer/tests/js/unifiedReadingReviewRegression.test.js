@@ -400,6 +400,47 @@ async function testReviewRuntimeBehaviors(page) {
         optionStillWrong: true
     }, 'wrong-answer review must expose checkbox controls beside the question, use a red explanation, and preserve result navigation after saving');
 
+    const inlineWrongReasonStoreFallback = await page.evaluate(() => {
+        const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
+        const dataset = {
+            meta: { title: 'Inline stored reason', category: 'P1' },
+            questionGroups: [{
+                groupId: 'stored-reason-group', kind: 'summary_completion', questionIds: ['q1'],
+                bodyHtml: '<div class="group"><div class="question-item"><strong>1</strong> Stored-reason test <input name="q1"></div></div>'
+            }],
+            questionOrder: ['q1'], answerKey: { q1: 'right' }
+        };
+        hooks.setTestState({
+            examId: 'stored-reason-p1', dataset, reviewMode: true, reviewEntryTotal: 3,
+            wrongReasonStoreIsSuite: true,
+            wrongReasonStore: {
+                'stored-reason-p1::q1': { categories: ['思路错误'], note: '从完整记录映射回填的备注' }
+            },
+            lastResults: {
+                answerComparison: {
+                    q1: { questionId: 'q1', userAnswer: 'wrong', correctAnswer: 'right', isCorrect: false }
+                }
+            },
+            explanation: {
+                questionExplanations: [{
+                    mode: 'per_question', questionRange: { start: 1, end: 1 },
+                    items: [{ questionNumber: 1, text: 'Stored reason explanation.' }]
+                }]
+            }
+        });
+        hooks.renderDataset(dataset);
+        hooks.renderQuestionExplanations();
+        const inline = document.querySelector('.reading-inline-wrong-reason[data-question-id="q1"]');
+        return {
+            thoughtErrorChecked: inline.querySelector('.wrong-reason-checkbox[value="思路错误"]')?.checked || false,
+            note: inline.querySelector('.wrong-reason-note')?.value || ''
+        };
+    });
+    assert.deepEqual(inlineWrongReasonStoreFallback, {
+        thoughtErrorChecked: true,
+        note: '从完整记录映射回填的备注'
+    }, 'the inline question-to-explanation editor must prefill saved reasons from the replay store');
+
     const replayedWrongReasons = await page.evaluate(async () => {
         const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
         const app = Object.assign({}, window.ExamSystemAppMixins.examSession);

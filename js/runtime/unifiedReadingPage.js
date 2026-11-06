@@ -5959,8 +5959,18 @@
 
     function createInlineWrongReasonEditor(questionId) {
         const entry = state.lastResults?.answerComparison?.[questionId] || { questionId, isCorrect: false };
+        // The inline card may render after a replay projection that omitted the
+        // per-question display value.  Its record-level store remains the
+        // source of truth, so read it as a fallback instead of showing a blank
+        // editor and tempting the learner to overwrite a saved annotation.
+        const storedReason = state.wrongReasonStore && typeof state.wrongReasonStore === 'object'
+            ? state.wrongReasonStore[wrongReasonStorageKey(questionId)]
+            : null;
+        const displayEntry = normalizeWrongReason(entry.wrongReason) || !storedReason
+            ? entry
+            : Object.assign({}, entry, { wrongReason: storedReason });
         const template = document.createElement('template');
-        template.innerHTML = wrongReasonControlsHtml(entry, 'inline');
+        template.innerHTML = wrongReasonControlsHtml(displayEntry, 'inline');
         return template.content.firstElementChild;
     }
 
