@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.2-fix",
-  "buildId": "sha256:5f6a2faf32f3fb843ffa48cf83b1dfb6e2c03e4f58022251506aaeb0a8d5c791",
+  "buildId": "sha256:a6d635e6f475d4e8fef80037a5c751e60e97bf5006d41faadef2fcac0f496945",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -548,7 +548,7 @@
     },
     {
       "path": "js/bundles/browse.bundle.js",
-      "sha256": "fa06d24efaa5c33d53802bedce67db4325f6919e6c5c01c90a0be11da4bb4211"
+      "sha256": "bfc961941779f4ca22f70168a4c0f0d0ae512891063e5f85532a2bcbca9afd99"
     },
     {
       "path": "js/bundles/core-foundation.bundle.js",
@@ -592,7 +592,7 @@
     },
     {
       "path": "js/bundles/reading-page.bundle.js",
-      "sha256": "2700545051e7179b61804811b7b51ddc8a5c3eedb10187abd1a364aae54ee389"
+      "sha256": "9c31c62d2f16e390b37f6140b5115ec0744672da9e5ca98580381fb6dc878dcd"
     },
     {
       "path": "js/bundles/reading-tools.bundle.js",
@@ -1000,73 +1000,73 @@
       {
         "source": "js/app/examSessionMixin.js",
         "startLine": 9025,
-        "endLine": 16409,
+        "endLine": 16443,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/practiceReviewFlow.js",
-        "startLine": 16413,
-        "endLine": 16710,
+        "startLine": 16447,
+        "endLine": 16744,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/browseController.js",
-        "startLine": 16714,
-        "endLine": 17384,
+        "startLine": 16748,
+        "endLine": 17418,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/PDFHandler.js",
-        "startLine": 17388,
-        "endLine": 17820,
+        "startLine": 17422,
+        "endLine": 17854,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/BrowseStateManager.js",
-        "startLine": 17824,
-        "endLine": 18386,
+        "startLine": 17858,
+        "endLine": 18420,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/suiteBackGuard.js",
-        "startLine": 18390,
-        "endLine": 18559,
+        "startLine": 18424,
+        "endLine": 18593,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/answerMatchCore.js",
-        "startLine": 18563,
-        "endLine": 18777,
+        "startLine": 18597,
+        "endLine": 18811,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/answerComparisonUtils.js",
-        "startLine": 18781,
-        "endLine": 19664,
+        "startLine": 18815,
+        "endLine": 19698,
         "sourceStartLine": 1
       },
       {
         "source": "js/utils/BrowsePreferencesUtils.js",
-        "startLine": 19668,
-        "endLine": 20700,
+        "startLine": 19702,
+        "endLine": 20734,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/browseLearningControls.js",
-        "startLine": 20704,
-        "endLine": 20965,
+        "startLine": 20738,
+        "endLine": 20999,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/interruptedPracticeHistory.js",
-        "startLine": 20969,
-        "endLine": 21174,
+        "startLine": 21003,
+        "endLine": 21208,
         "sourceStartLine": 1
       },
       {
         "source": "js/main.js",
-        "startLine": 21178,
-        "endLine": 27048,
+        "startLine": 21212,
+        "endLine": 27082,
         "sourceStartLine": 1
       }
     ],
@@ -1344,7 +1344,7 @@
       {
         "source": "js/runtime/unifiedReadingPage.js",
         "startLine": 15925,
-        "endLine": 25009,
+        "endLine": 25023,
         "sourceStartLine": 1
       }
     ],

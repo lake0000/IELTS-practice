@@ -6046,6 +6046,20 @@
             const entry = results?.answerComparison?.[questionId];
             if (entry) entry.wrongReason = reason;
             state.wrongReasonStore = wrongReasons;
+            if (state.reviewMode && state.reviewSessionId && recordId) {
+                // The write above is intentionally performed in the reading page.
+                // Tell the parent only to refresh its in-memory replay entries,
+                // so P2/P3 cannot later resave an older suite-wide map.
+                postMessage('READING_WRONG_REASON_STORE_SYNC', {
+                    examId: state.examId,
+                    recordId,
+                    reviewSessionId: state.reviewSessionId,
+                    sessionId: state.sessionId || null,
+                    wrongReasons,
+                    wrongReasonStoreIsSuite: state.wrongReasonStoreIsSuite,
+                    windowSessionToken: state.windowSessionToken || null
+                });
+            }
             state.wrongReasonDirtyIds.delete(questionId);
             syncWrongReasonEditors(questionId, reason, 'saved');
             // 注释保存不能影响答题结果。同步完成后只重新应用已有结果与导航状态，

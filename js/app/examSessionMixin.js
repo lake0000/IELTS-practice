@@ -2563,6 +2563,7 @@
                     'SIMULATION_DRAFT_SYNC',
                     'READING_DRAFT_SYNC',
                     'READING_ANNOTATION_SYNC',
+                    'READING_WRONG_REASON_STORE_SYNC',
                     'REPLAY_APPLIED',
                     'PRACTICE_RECORD_SAVED',
                     'SIMULATION_NAVIGATE',
@@ -2814,7 +2815,8 @@
                     && payloadSuiteSessionId
                     && payloadSuiteSessionId === activeSuiteSessionId
                 );
-                const isReadingAnnotationSync = type === 'READING_ANNOTATION_SYNC';
+                const isReadingAnnotationSync = type === 'READING_ANNOTATION_SYNC'
+                    || type === 'READING_WRONG_REASON_STORE_SYNC';
                 const isReadingDraftSync = type === 'READING_DRAFT_SYNC';
                 if (isReadingAnnotationSync) {
                     const expectedReviewSessionId = windowInfo && windowInfo.reviewSessionId
@@ -3255,6 +3257,9 @@
                         break;
                     case 'READING_ANNOTATION_SYNC':
                         await this._queueReadingAnnotationSync(routedExamId, data, windowInfo);
+                        break;
+                    case 'READING_WRONG_REASON_STORE_SYNC':
+                        this.handleReadingWrongReasonStoreSync(routedExamId, data, windowInfo);
                         break;
                     case 'SIMULATION_NAVIGATE':
                         if (typeof this._handleSimulationNavigate === 'function') {
@@ -5015,6 +5020,35 @@
                     sessions.set(reviewSessionId, reviewSession);
                 }
             }
+            return true;
+        },
+
+        // 错因在子阅读页直接落库；此消息只更新父页的回放会话缓存，确保从 P1
+        // 切到 P2/P3 后，后续保存仍以最新的完整错因映射为基础，而不会覆盖 P1。
+        handleReadingWrongReasonStoreSync(examId, data = {}, windowInfo = null) {
+            const info = windowInfo || (this.examWindows && this.examWindows.get(examId));
+            if (!info || !info.reviewMode || !info.reviewSessionId) return false;
+            const reviewSessionId = String(info.reviewSessionId);
+            if (String(data.reviewSessionId || '') !== reviewSessionId) return false;
+            const sessions = this._ensureReviewReplayStore();
+            const reviewSession = sessions.get(reviewSessionId);
+            if (!reviewSession || !reviewSession.recordId || String(data.recordId || '') !== String(reviewSession.recordId)) {
+                return false;
+            }
+            const wrongReasonStore = this._isReplayObject(data.wrongReasons) ? this._cloneReviewData(data.wrongReasons) : null;
+            if (!wrongReasonStore) return false;
+            const isSuite = Array.isArray(reviewSession.entries) && reviewSession.entries.length > 1;
+            reviewSession.entries = reviewSession.entries.map((entry) => {
+                if (!entry || !entry.examId) return entry;
+                const entryExamId = String(entry.examId);
+                const ownReasons = this._mergeReplayWrongReasons({}, entryExamId, !isSuite, wrongReasonStore);
+                return Object.assign({}, entry, {
+                    wrongReasons: ownReasons,
+                    wrongReasonStore: this._cloneReviewData(wrongReasonStore),
+                    wrongReasonStoreIsSuite: isSuite
+                });
+            });
+            sessions.set(reviewSessionId, reviewSession);
             return true;
         },
 

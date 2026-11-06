@@ -436,13 +436,25 @@ async function testReviewRuntimeBehaviors(page) {
         const initialNote = note.value;
         note.value = 'P1 更新后的备注';
         await hooks.saveWrongReasonEditor(editor);
+        app.reviewReplaySessions = new Map([['review-reason-session', {
+            recordId: 'suite-reason-record', entries
+        }]]);
+        app.handleReadingWrongReasonStoreSync('reason-suite-p1', {
+            recordId: 'suite-reason-record', reviewSessionId: 'review-reason-session',
+            wrongReasons: persisted
+        }, {
+            reviewMode: true, reviewSessionId: 'review-reason-session'
+        });
+        const subsequentP2 = app.reviewReplaySessions.get('review-reason-session').entries[1];
         window.AppData = previousAppData;
         return {
             entryReason: p1Entry.wrongReasons.q1?.note || '',
             initialChecked,
             initialNote,
             p1Saved: persisted?.['reason-suite-p1::q1']?.note || '',
-            p2Preserved: persisted?.['reason-suite-p2::q1']?.note || ''
+            p2Preserved: persisted?.['reason-suite-p2::q1']?.note || '',
+            p2OwnReason: subsequentP2.wrongReasons.q1?.note || '',
+            p2LatestP1: subsequentP2.wrongReasonStore?.['reason-suite-p1::q1']?.note || ''
         };
     });
     assert.deepEqual(replayedWrongReasons, {
@@ -450,8 +462,10 @@ async function testReviewRuntimeBehaviors(page) {
         initialChecked: true,
         initialNote: 'P1 原有备注',
         p1Saved: 'P1 更新后的备注',
-        p2Preserved: 'P2 原有备注'
-    }, 'replaying a suite must prefill each question\'s saved wrong reason and preserve other passages when saving');
+        p2Preserved: 'P2 原有备注',
+        p2OwnReason: 'P2 原有备注',
+        p2LatestP1: 'P1 更新后的备注'
+    }, 'replaying a suite must prefill each question\'s saved wrong reason and preserve other passages when saving or moving to the next passage');
 
     const replay = await page.evaluate(async () => {
         const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;

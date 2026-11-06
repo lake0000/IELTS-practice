@@ -61,3 +61,4 @@
 | 2026-11-06 | `unifiedReadingCoreRegression`、`unifiedReadingResultOrder`、`readingInteractionRegression` | 通过；提交/计时/评分、结果题号排序及回放高亮和套题锁定均未回归。 |
 | 2026-11-06 | `node scripts/build-bundles.mjs` + `--check` | 通过；18 个发布产物同步。保留 8 条新版既有符号冲突非阻断告警。 |
 | 2026-11-06 | 套题错因回显与保留回归 | 通过；构造 P1/P2 同题号套题记录，回放 P1 时复选框与备注预填；保存 P1 后断言 P2 的 `examId::q1` 错因仍存在。 |
+| 2026-11-07 | 套题连续回放错因缓存同步 | 通过；保存 P1 后将完整映射同步到同一 review session 的 P2 entry，断言 P2 自身回显不变且其缓存持有 P1 更新后的备注。 |
