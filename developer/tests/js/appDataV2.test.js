@@ -1896,6 +1896,31 @@ async function run() {
     assert.deepStrictEqual(suiteLight.suiteEntrySummaries[0].wrongReasonSummary, suiteLight.wrongReasonSummary);
     assert(!JSON.stringify(suiteLight.suiteEntrySummaries).includes('answers'));
     assert(!JSON.stringify(suiteLight.suiteEntrySummaries).includes('private'));
+    const sharedSuiteReasonMap = {
+        'reason-p1::q1': { categories: ['思路错误', '原文理解错误'] },
+        'reason-p2::q2': { categories: ['定位错误'] }
+    };
+    const scopedSuiteSummary = app.practice.projectLight({
+        id: 'suite-scoped-wrong-count', type: 'reading-suite', suiteEntries: [
+            {
+                examId: 'reason-p1', totalQuestions: 3, correctAnswers: 2,
+                answerComparison: { q1: { isCorrect: false }, q2: { isCorrect: true }, q3: { isCorrect: true } },
+                wrongReasons: sharedSuiteReasonMap
+            },
+            {
+                examId: 'reason-p2', totalQuestions: 3, correctAnswers: 2,
+                answerComparison: { q1: { isCorrect: true }, q2: { isCorrect: false }, q3: { isCorrect: true } },
+                wrongReasons: sharedSuiteReasonMap
+            }
+        ]
+    });
+    assert.deepStrictEqual(scopedSuiteSummary.wrongReasonSummary, {
+        version: 1,
+        incorrect: 2,
+        tagged: 2,
+        pending: 0,
+        categories: { '思路错误': 1, '原文理解错误': 1, '定位错误': 1 }
+    }, '套题子篇携带同一完整错因映射时，错题必须按判错题号去重，不能被多选错因或其他子篇放大');
     const insightRecord = app.practice.projectLight({
         id: 'reading-insight',
         type: 'reading',

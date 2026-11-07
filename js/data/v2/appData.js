@@ -265,9 +265,23 @@
             asObject(record.wrongReasons)
         );
         const incorrectKeys = new Set();
+        const knownQuestionKeys = new Set();
         const tagged = new Map();
         const categories = {};
         const normalizeKey = (value) => String(value == null ? '' : value).trim().toLowerCase();
+        const recordMetadata = asObject(record.metadata);
+        const recordExamId = normalizeKey(record.examId || recordMetadata.examId);
+        // Suite annotations can carry the complete "examId::qN" map on each
+        // child.  A child summary must consume only its own keys; otherwise a
+        // P1/P2/P3 card counts the same saved reasons repeatedly.
+        const ownQuestionKey = (value) => {
+            const raw = String(value == null ? '' : value).trim();
+            const separator = raw.lastIndexOf('::');
+            if (separator < 0) return normalizeKey(raw);
+            const keyExamId = normalizeKey(raw.slice(0, separator));
+            if (recordExamId && keyExamId !== recordExamId) return '';
+            return normalizeKey(raw.slice(separator + 2));
+        };
         const reasonLabels = (reason) => {
             if (typeof reason === 'string') return reason.trim() ? [reason.trim()] : [];
             if (!reason || typeof reason !== 'object') return [];
@@ -285,7 +299,9 @@
         const addTagged = (key, reason) => {
             const labels = reasonLabels(reason);
             if (!labels.length) return;
-            const normalizedKey = normalizeKey(key) || `reason-${tagged.size + 1}`;
+            const normalizedKey = ownQuestionKey(key);
+            if (!normalizedKey) return;
+            if (knownQuestionKeys.size && !knownQuestionKeys.has(normalizedKey)) return;
             if (tagged.has(normalizedKey)) return;
             tagged.set(normalizedKey, true);
             labels.forEach((label) => { categories[label] = (categories[label] || 0) + 1; });
@@ -302,7 +318,9 @@
         maps.forEach((map) => {
             for (const [key, value] of Object.entries(asObject(map))) {
                 const entry = asObject(value);
-                const normalizedKey = normalizeKey(key);
+                const normalizedKey = ownQuestionKey(key);
+                if (!normalizedKey) continue;
+                knownQuestionKeys.add(normalizedKey);
                 if (entry.isCorrect === false || entry.correct === false) incorrectKeys.add(normalizedKey);
                 addTagged(normalizedKey, entry.wrongReason || entry.errorReason || entry.wrongReasonNote);
             }
@@ -312,7 +330,9 @@
         const total = firstNonNegative(record.totalQuestions, asObject(record.scoreInfo).totalQuestions, asObject(record.scoreInfo).total);
         const correct = firstNonNegative(record.correctAnswers, asObject(record.scoreInfo).correctAnswers, asObject(record.scoreInfo).correct);
         const scoreWrong = total !== null && correct !== null ? Math.max(0, total - correct) : 0;
-        const incorrect = Math.max(incorrectKeys.size, scoreWrong, tagged.size);
+        // “错题” is the number of wrong question IDs (or canonical score gap),
+        // never the number of saved reasons/categories for those questions.
+        const incorrect = Math.max(incorrectKeys.size, scoreWrong);
         const taggedCount = Math.min(tagged.size, incorrect || tagged.size);
         return {
             version: 1,
