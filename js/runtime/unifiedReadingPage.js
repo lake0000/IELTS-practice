@@ -3057,7 +3057,10 @@
             /* Generated source uses a mixture of p/li/div/headings. Keep the question
                copy on one readable scale while retaining a small, clear heading hierarchy. */
             #question-groups .unified-group .group {
-                font-size: 16px;
+                /* The Options panel changes the root font size.  Do not pin question
+                   text to a pixel value here, otherwise Small / Medium / Large appears
+                   to work but never reaches the rendered question content. */
+                font-size: inherit;
                 line-height: 1.6;
             }
             #question-groups .unified-group .group > p,
@@ -3087,9 +3090,6 @@
             #question-groups .unified-group .group input,
             #question-groups .unified-group .group select,
             #question-groups .unified-group .group textarea { font-size: 1em; line-height: 1.35; }
-            @media (max-width: 720px) {
-                #question-groups .unified-group .group { font-size: 15px; }
-            }
         `;
         document.head.appendChild(style);
     }

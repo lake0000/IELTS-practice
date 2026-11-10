@@ -64,3 +64,4 @@
 | 2026-11-07 | 套题连续回放错因缓存同步 | 通过；保存 P1 后将完整映射同步到同一 review session 的 P2 entry，断言 P2 自身回显不变且其缓存持有 P1 更新后的备注。 |
 | 2026-11-07 | 内嵌错因卡片回填 | 通过；故意省略 `answerComparison.wrongReason`，保留 `wrongReasonStore`，断言题目与讲解之间的复选框和备注框仍回显“思路错误”和保存的备注。 |
 | 2026-11-07 | 历史卡错题统计口径 | 通过；AppData v2 构造两篇套题子篇且各自携带完整共享错因映射，断言错题为 2（判错题号），分类可保留多选 3 项且不放大错题。`appDataV2` 62/62、历史卡契约 19/19 通过。 |
+| 2026-11-11 | 阅读字号设置回归 | 通过；`node --check js/runtime/unifiedReadingPage.js` 与 `node developer/tests/js/unifiedReadingReviewRegression.test.js`。真实点击“小/大”后，题干和答题输入框的计算字号分别为 14px/18px。 |

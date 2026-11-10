@@ -120,6 +120,35 @@ async function testReviewRuntimeBehaviors(page) {
     }));
     assert.deepEqual(closedModal, { hidden: true, headerInert: false, focusedId: 'settings-btn' });
 
+    const questionFontPreference = await page.evaluate(() => {
+        const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
+        const dataset = {
+            meta: { title: 'Font preference', category: 'P1' },
+            questionGroups: [{
+                groupId: 'font-preference-group',
+                kind: 'summary_completion',
+                questionIds: ['q1'],
+                bodyHtml: '<div class="group"><div class="question-item"><p>Question text <input name="q1"></p></div></div>'
+            }],
+            questionOrder: ['q1'],
+            answerKey: { q1: 'answer' }
+        };
+        hooks.setTestState({ dataset });
+        hooks.renderDataset(dataset);
+        const group = document.querySelector('#question-groups .group');
+        const input = group.querySelector('input');
+        document.querySelector('.settings-option[data-size="small"]').click();
+        const small = { group: getComputedStyle(group).fontSize, input: getComputedStyle(input).fontSize };
+        document.querySelector('.settings-option[data-size="large"]').click();
+        const large = { group: getComputedStyle(group).fontSize, input: getComputedStyle(input).fontSize };
+        document.querySelector('.settings-option[data-size="normal"]').click();
+        return { small, large };
+    });
+    assert.deepEqual(questionFontPreference, {
+        small: { group: '14px', input: '14px' },
+        large: { group: '18px', input: '18px' }
+    }, 'question text and answer fields must inherit the Small / Medium / Large Options preference');
+
     const draftAction = await page.evaluate(() => {
         const hooks = window.__IELTS_UNIFIED_READING_PAGE_TEST__;
         document.getElementById('question-groups').innerHTML = `
