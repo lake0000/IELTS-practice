@@ -26134,15 +26134,32 @@ async function performSearch(
     if (!isCurrent()) {
         return false;
     }
+    // Search is another render path for the same question-bank cards. Keep the
+    // in-progress custom-suite draft attached here; otherwise typing a keyword
+    // silently rerenders ordinary "开始练习" cards and strands the user at P1/P2/P3.
+    const customSuiteDraft = typeof window.getCustomSuiteDraftState === 'function'
+        ? window.getCustomSuiteDraftState()
+        : (window.CustomSuiteSelection && typeof window.CustomSuiteSelection.getDraft === 'function'
+            ? window.CustomSuiteSelection.getDraft()
+            : null);
+    const customSuiteSelecting = !!(customSuiteDraft
+        && customSuiteDraft.status
+        && customSuiteDraft.status !== 'idle'
+        && customSuiteDraft.status !== 'ready');
+    const renderOptions = {
+        commitReceipt: options.commitReceipt,
+        selectionMode: customSuiteSelecting ? 'custom-suite' : '',
+        customSuiteDraft: customSuiteSelecting ? customSuiteDraft : null
+    };
     let committed = false;
     if (window.ExamActions && typeof window.ExamActions.displayExams === 'function') {
-        committed = window.ExamActions.displayExams(searchResults, {
-            commitReceipt: options.commitReceipt
-        }) === true;
+        committed = window.ExamActions.displayExams(searchResults, renderOptions) === true;
     } else if (typeof window.displayExams === 'function') {
-        committed = window.displayExams(searchResults, {
-            commitReceipt: options.commitReceipt
-        }) === true;
+        committed = window.displayExams(searchResults, renderOptions) === true;
+    }
+    if (committed && window.CustomSuiteSelection
+        && typeof window.CustomSuiteSelection.refresh === 'function') {
+        window.CustomSuiteSelection.refresh();
     }
     return committed ? searchResults : false;
 }

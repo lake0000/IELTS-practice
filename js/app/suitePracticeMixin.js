@@ -3615,6 +3615,14 @@
 
             if (started) {
                 this._clearCustomSuiteDraftState();
+                // The temporary P1/P2/P3 filter belongs only to the picker. Do
+                // not leave the main question bank stranded on its final P3
+                // page after the suite has opened.
+                if (typeof global.resetBrowseViewToAll === 'function') {
+                    try {
+                        await global.resetBrowseViewToAll();
+                    } catch (_) {}
+                }
             }
 
             return started;
@@ -3624,7 +3632,7 @@
             this._clearCustomSuiteDraftState();
             if (typeof global.resetBrowseViewToAll === 'function') {
                 try {
-                    global.resetBrowseViewToAll();
+                    await global.resetBrowseViewToAll();
                 } catch (_) {}
             }
             return true;
