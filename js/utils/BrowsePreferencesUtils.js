@@ -725,6 +725,28 @@
         if (titleEl) {
             titleEl.textContent = text;
         }
+        syncBrowseResetControl();
+    }
+
+    // The currently selected category is intentionally persisted between visits.
+    // Make that state explicit and reversible instead of leaving a user on a
+    // P1/P2/P3 list with no obvious way back to the full bank.
+    function syncBrowseResetControl() {
+        const button = document.getElementById('browse-reset-view-btn');
+        if (!button) {
+            return;
+        }
+        let filter = null;
+        try {
+            filter = typeof global.getBrowseFilterState === 'function'
+                ? global.getBrowseFilterState()
+                : null;
+        } catch (_) {}
+        const category = normalizeCategoryKey(filter && filter.category);
+        const type = normalizeExamType(filter && filter.type);
+        const shouldShow = category !== 'all' || type !== 'all';
+        button.hidden = !shouldShow;
+        button.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
     }
 
     function formatBrowseTitle(category = 'all', type = 'all') {
@@ -1022,6 +1044,7 @@
     global.updateBrowseAnchorsFromRecords = updateBrowseAnchorsFromRecords;
 
     global.setBrowseTitle = setBrowseTitle;
+    global.syncBrowseResetControl = syncBrowseResetControl;
     global.formatBrowseTitle = formatBrowseTitle;
     global.handlePostExamListRender = handlePostExamListRender;
     global.requestBrowseAutoScroll = requestBrowseAutoScroll;

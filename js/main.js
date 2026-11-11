@@ -3455,10 +3455,28 @@ async function initializeBrowseView(options = {}) {
             window.refreshListeningAvailabilityUI(examIndex);
         }
 
+        // A custom suite picker has no durable draft by design. When a browser
+        // reload interrupts it, discard its temporary P1/P2/P3 filter instead
+        // of hydrating that filter as a normal browsing preference.
+        let interruptedCustomSuitePicker = false;
+        try {
+            interruptedCustomSuitePicker = window.sessionStorage
+                && window.sessionStorage.getItem('ielts-atlas.custom-suite-picker-active') === '1';
+            if (interruptedCustomSuitePicker) {
+                window.sessionStorage.removeItem('ielts-atlas.custom-suite-picker-active');
+            }
+        } catch (_) {}
+
         const browseFilterMutationRevision = typeof window.getBrowseFilterMutationRevision === 'function'
             ? Number(window.getBrowseFilterMutationRevision()) || 0
             : 0;
-        if (!browseInitialFilterHydrationConsumed && browseFilterMutationRevision > 0) {
+        if (interruptedCustomSuitePicker) {
+            browseInitialFilterHydrationConsumed = true;
+            setBrowseFilterState('all', 'all');
+            setBrowseTitle(formatBrowseTitle('all', 'all'));
+            window.__browseFilterMode = 'default';
+            window.__browsePath = null;
+        } else if (!browseInitialFilterHydrationConsumed && browseFilterMutationRevision > 0) {
             const persistedAuthoritativeFilter = await persistAuthoritativeBrowseFilterBeforeHydration(
                 activeRequestId
             );

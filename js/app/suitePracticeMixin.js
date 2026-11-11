@@ -3460,6 +3460,12 @@
         },
 
         _clearCustomSuiteDraftState() {
+            // A refresh cannot safely restore a partly selected set: the draft
+            // itself is deliberately in-memory only. Clear the reload marker
+            // whenever this flow has a normal end.
+            try {
+                global.sessionStorage && global.sessionStorage.removeItem('ielts-atlas.custom-suite-picker-active');
+            } catch (_) {}
             return this._setCustomSuiteDraftState(null);
         },
 
@@ -3536,6 +3542,13 @@
             }
 
             this._setCustomSuiteDraftState(this._buildCustomSuiteSelectionDraft(flowMode, frequencyScope));
+            // Keep a short-lived marker only for an interrupted reload. If the
+            // page is refreshed mid-picker, initialization returns to the full
+            // bank rather than treating the last temporary P1/P2/P3 filter as
+            // a normal persisted browsing preference.
+            try {
+                global.sessionStorage && global.sessionStorage.setItem('ielts-atlas.custom-suite-picker-active', '1');
+            } catch (_) {}
 
             if (typeof global.setBrowseTitle === 'function') {
                 try {

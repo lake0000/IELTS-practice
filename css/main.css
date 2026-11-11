@@ -2344,6 +2344,36 @@ body.no-scroll {
     gap: var(--space-sm);
 }
 
+.browse-reset-view-btn {
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    background: rgba(239, 246, 255, 0.9);
+    color: #1d4ed8;
+    border-radius: var(--border-radius-full);
+    min-height: 36px;
+    padding: 0 var(--space-md);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 7px 18px rgba(37, 99, 235, 0.12);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.browse-reset-view-btn:hover,
+.browse-reset-view-btn:focus-visible {
+    background: #dbeafe;
+    border-color: rgba(37, 99, 235, 0.55);
+    box-shadow: 0 9px 22px rgba(37, 99, 235, 0.2);
+    transform: translateY(-1px);
+    outline: none;
+}
+
+.browse-reset-view-btn[hidden] {
+    display: none;
+}
+
 .reading-memorize-exit-btn {
     border: 1px solid rgba(239, 68, 68, 0.36);
     background: rgba(254, 242, 242, 0.92);

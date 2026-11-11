@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.2-fix",
-  "buildId": "sha256:937d69014785896a2d5deb6f6399fa2447a427c6a8248558af2ff3d03ba205a5",
+  "buildId": "sha256:8116475f655a93ba661ed05b9a04554764f5c0549eabfb8cdda22a436bd94b3f",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -524,7 +524,7 @@
     },
     {
       "path": "css/main.css",
-      "sha256": "af68ccd68d4e13cad9008f4d3fa816f1c0e1c2ab7b389f9c2f132ce2833117be"
+      "sha256": "e794570a26d12e13870e6ace7323d854cb3e18ceccf8391662e5f03565341095"
     },
     {
       "path": "css/onboarding.css",
@@ -544,11 +544,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "1656df8725994035d6ebc5e9495fb13246061b9934297c988e546107dc33370c"
+      "sha256": "a8bb919a8d28a4898e6fd7a87aed4f6596fce49fa4f2e21d5e912c1627f34588"
     },
     {
       "path": "js/bundles/browse.bundle.js",
-      "sha256": "19fe5fab772081727fea528891c70b5a8a3e626b603e38ae95eff95db4db3517"
+      "sha256": "2b7d6eaf2941869233c0c8b4af89ebe243ef7dd8b5d8eda828c174d1bd2e0ed0"
     },
     {
       "path": "js/bundles/core-foundation.bundle.js",
@@ -604,7 +604,7 @@
     },
     {
       "path": "js/bundles/session.bundle.js",
-      "sha256": "f5584e1b84d7690f348dadcadb45ad98dec63984b78404845f677f6cca3354a8"
+      "sha256": "d17a0c38593b63e1ab1ac5924701588693e3ba833d362d434472e691747664d4"
     },
     {
       "path": "js/bundles/theme.bundle.js",
@@ -612,7 +612,7 @@
     },
     {
       "path": "js/bundles/ui-shell.bundle.js",
-      "sha256": "0e16abca03d2052c1aaf7e1c58bcffdbb66c78383edba9d1eb683d3eb388ce71"
+      "sha256": "e407137a36fbafb633c2d497aa5e9ea5ddc15f1eed5d98909433af30575c98f0"
     },
     {
       "path": "js/bundles/vocabulary.bundle.js",
@@ -924,13 +924,13 @@
       {
         "source": "js/presentation/indexInteractions.js",
         "startLine": 4537,
-        "endLine": 5336,
+        "endLine": 5338,
         "sourceStartLine": 1
       },
       {
         "source": "js/presentation/emojiIconizer.js",
-        "startLine": 5340,
-        "endLine": 5720,
+        "startLine": 5342,
+        "endLine": 5722,
         "sourceStartLine": 1
       }
     ],
@@ -1048,25 +1048,25 @@
       {
         "source": "js/utils/BrowsePreferencesUtils.js",
         "startLine": 19721,
-        "endLine": 20753,
+        "endLine": 20776,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/browseLearningControls.js",
-        "startLine": 20757,
-        "endLine": 21018,
+        "startLine": 20780,
+        "endLine": 21041,
         "sourceStartLine": 1
       },
       {
         "source": "js/components/interruptedPracticeHistory.js",
-        "startLine": 21022,
-        "endLine": 21227,
+        "startLine": 21045,
+        "endLine": 21250,
         "sourceStartLine": 1
       },
       {
         "source": "js/main.js",
-        "startLine": 21231,
-        "endLine": 27118,
+        "startLine": 21254,
+        "endLine": 27159,
         "sourceStartLine": 1
       }
     ],
@@ -1144,7 +1144,7 @@
       {
         "source": "js/app/suitePracticeMixin.js",
         "startLine": 4,
-        "endLine": 4722,
+        "endLine": 4735,
         "sourceStartLine": 1
       }
     ],

@@ -20445,6 +20445,28 @@ window.BrowseStateManager = BrowseStateManager;
         if (titleEl) {
             titleEl.textContent = text;
         }
+        syncBrowseResetControl();
+    }
+
+    // The currently selected category is intentionally persisted between visits.
+    // Make that state explicit and reversible instead of leaving a user on a
+    // P1/P2/P3 list with no obvious way back to the full bank.
+    function syncBrowseResetControl() {
+        const button = document.getElementById('browse-reset-view-btn');
+        if (!button) {
+            return;
+        }
+        let filter = null;
+        try {
+            filter = typeof global.getBrowseFilterState === 'function'
+                ? global.getBrowseFilterState()
+                : null;
+        } catch (_) {}
+        const category = normalizeCategoryKey(filter && filter.category);
+        const type = normalizeExamType(filter && filter.type);
+        const shouldShow = category !== 'all' || type !== 'all';
+        button.hidden = !shouldShow;
+        button.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
     }
 
     function formatBrowseTitle(category = 'all', type = 'all') {
@@ -20742,6 +20764,7 @@ window.BrowseStateManager = BrowseStateManager;
     global.updateBrowseAnchorsFromRecords = updateBrowseAnchorsFromRecords;
 
     global.setBrowseTitle = setBrowseTitle;
+    global.syncBrowseResetControl = syncBrowseResetControl;
     global.formatBrowseTitle = formatBrowseTitle;
     global.handlePostExamListRender = handlePostExamListRender;
     global.requestBrowseAutoScroll = requestBrowseAutoScroll;
@@ -24685,10 +24708,28 @@ async function initializeBrowseView(options = {}) {
             window.refreshListeningAvailabilityUI(examIndex);
         }
 
+        // A custom suite picker has no durable draft by design. When a browser
+        // reload interrupts it, discard its temporary P1/P2/P3 filter instead
+        // of hydrating that filter as a normal browsing preference.
+        let interruptedCustomSuitePicker = false;
+        try {
+            interruptedCustomSuitePicker = window.sessionStorage
+                && window.sessionStorage.getItem('ielts-atlas.custom-suite-picker-active') === '1';
+            if (interruptedCustomSuitePicker) {
+                window.sessionStorage.removeItem('ielts-atlas.custom-suite-picker-active');
+            }
+        } catch (_) {}
+
         const browseFilterMutationRevision = typeof window.getBrowseFilterMutationRevision === 'function'
             ? Number(window.getBrowseFilterMutationRevision()) || 0
             : 0;
-        if (!browseInitialFilterHydrationConsumed && browseFilterMutationRevision > 0) {
+        if (interruptedCustomSuitePicker) {
+            browseInitialFilterHydrationConsumed = true;
+            setBrowseFilterState('all', 'all');
+            setBrowseTitle(formatBrowseTitle('all', 'all'));
+            window.__browseFilterMode = 'default';
+            window.__browsePath = null;
+        } else if (!browseInitialFilterHydrationConsumed && browseFilterMutationRevision > 0) {
             const persistedAuthoritativeFilter = await persistAuthoritativeBrowseFilterBeforeHydration(
                 activeRequestId
             );

@@ -330,6 +330,8 @@ function ensureSettings() {
                 return typeof global.filterByType === 'function' ? global.filterByType(value || 'all') : undefined;
             case 'filter-frequency':
                 return typeof global.filterByFrequency === 'function' ? global.filterByFrequency(value || 'all') : undefined;
+            case 'reset-browse-view':
+                return typeof global.resetBrowseViewToAll === 'function' ? global.resetBrowseViewToAll() : undefined;
             case 'filter-records':
                 return typeof global.filterRecordsByType === 'function' ? global.filterRecordsByType(value || 'all') : undefined;
             case 'clear-search':
