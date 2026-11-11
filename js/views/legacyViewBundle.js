@@ -3255,11 +3255,6 @@
                 + (isSelected ? ' exam-item--suite-selected' : ''),
             dataset: { examId: exam.id }
         });
-        if (isSelecting) {
-            examItem.dataset.action = 'suite-custom-select';
-            examItem.setAttribute('role', 'button');
-            examItem.setAttribute('tabindex', '0');
-        }
 
         var info = this._createElement('div', { className: 'exam-info' });
         var infoContent = this._createElement('div');
@@ -3328,6 +3323,16 @@
         }
 
         var actions = this._createElement('div', { className: 'exam-actions' });
+        if (isSelecting) {
+            actions.appendChild(this._createElement('button', {
+                className: 'btn exam-item-action-btn exam-item-suite-select-btn',
+                dataset: { action: 'suite-custom-select', examId: exam.id },
+                type: 'button'
+            }, '选择此 ' + (currentCategory || examCategory || '题目')));
+            examItem.appendChild(info);
+            examItem.appendChild(actions);
+            return examItem;
+        }
         var actionConfig = this._resolveActionConfig(exam, options);
         var isListeningExam = !!(global.ResourceCore
             && typeof global.ResourceCore.isListeningExam === 'function'

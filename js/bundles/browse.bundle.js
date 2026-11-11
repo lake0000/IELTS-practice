@@ -4038,11 +4038,6 @@ class VirtualScroller {
                 + (isSelected ? ' exam-item--suite-selected' : ''),
             dataset: { examId: exam.id }
         });
-        if (isSelecting) {
-            examItem.dataset.action = 'suite-custom-select';
-            examItem.setAttribute('role', 'button');
-            examItem.setAttribute('tabindex', '0');
-        }
 
         var info = this._createElement('div', { className: 'exam-info' });
         var infoContent = this._createElement('div');
@@ -4111,6 +4106,16 @@ class VirtualScroller {
         }
 
         var actions = this._createElement('div', { className: 'exam-actions' });
+        if (isSelecting) {
+            actions.appendChild(this._createElement('button', {
+                className: 'btn exam-item-action-btn exam-item-suite-select-btn',
+                dataset: { action: 'suite-custom-select', examId: exam.id },
+                type: 'button'
+            }, '选择此 ' + (currentCategory || examCategory || '题目')));
+            examItem.appendChild(info);
+            examItem.appendChild(actions);
+            return examItem;
+        }
         var actionConfig = this._resolveActionConfig(exam, options);
         var isListeningExam = !!(global.ResourceCore
             && typeof global.ResourceCore.isListeningExam === 'function'
@@ -6220,6 +6225,9 @@ class VirtualScroller {
             '<div class="suite-custom-selection__progress">' + selectedCount + ' / ' + categories.length + '</div>',
             '</header>',
             '<div class="suite-custom-selection__body">',
+            !isReady && currentCategory
+                ? '<p class="suite-custom-selection__instruction">请在题库卡片上点击“选择此 ' + escapeHtml(currentCategory) + '”</p>'
+                : '',
             '<div class="suite-custom-selection__group">',
             '<div class="suite-custom-selection__group-title">已选</div>',
             selectedMarkup,
@@ -7215,11 +7223,6 @@ class VirtualScroller {
         if (exam.id) {
             item.dataset.examId = exam.id;
         }
-        if (isSelecting) {
-            item.dataset.action = 'suite-custom-select';
-            item.setAttribute('role', 'button');
-            item.setAttribute('tabindex', '0');
-        }
 
         const info = document.createElement('div');
         info.className = 'exam-info';
@@ -7257,6 +7260,22 @@ class VirtualScroller {
 
         const actions = document.createElement('div');
         actions.className = 'exam-actions';
+
+        // A whole card used to be the only selection target while every visible
+        // action on it was disabled. That made custom-suite selection look like
+        // an informational banner rather than an actionable step.
+        if (isSelecting) {
+            const selectBtn = document.createElement('button');
+            selectBtn.className = 'btn exam-item-action-btn exam-item-suite-select-btn';
+            selectBtn.type = 'button';
+            selectBtn.dataset.action = 'suite-custom-select';
+            selectBtn.dataset.examId = exam.id || '';
+            selectBtn.textContent = `选择此 ${currentCategory || examCategory || '题目'}`;
+            actions.appendChild(selectBtn);
+            item.appendChild(info);
+            item.appendChild(actions);
+            return item;
+        }
 
         if (isMemorizeSelecting) {
             const selectBtn = document.createElement('button');

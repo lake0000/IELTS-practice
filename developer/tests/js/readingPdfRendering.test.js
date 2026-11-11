@@ -188,6 +188,27 @@ const pathOnlyLegacyListening = {
     id: 'legacy-audio-set', title: 'Path-only legacy listening', category: 'P1',
     path: 'P1/legacy-set/', hasHtml: false, pdfFilename: 'ListeningPractice/PDF/path-only.pdf'
 };
+const customSuiteDraft = {
+    status: 'selecting',
+    categories: ['P1', 'P2', 'P3'],
+    stageIndex: 0,
+    pickedByCategory: {}
+};
+const customSuiteOptions = {
+    selectionMode: 'custom-suite',
+    customSuiteDraft
+};
+
+function assertCustomSuiteSelectionCard(card) {
+    const selectButtons = elementsWithAction(card, 'suite-custom-select');
+    assert.equal(selectButtons.length, 1, '自选套题卡必须有一个明确的选择按钮');
+    assert.equal(selectButtons[0].tagName, 'BUTTON');
+    assert.equal(selectButtons[0].textContent, '选择此 P1');
+    assert.equal(selectButtons[0].classList.contains('exam-item-suite-select-btn'), true);
+    assert.equal(elementsWithAction(card, 'start').length, 0, '选择模式不应显示已禁用的开始练习按钮');
+    assert.equal(elementsWithAction(card, 'pdf').length, 0, '选择模式不应显示已禁用的 PDF 按钮');
+    assert.equal(card.dataset.action, undefined, '避免将包含按钮的整张卡片嵌套为第二个交互控件');
+}
 
 test('primary ExamActions cards apply verified PDF availability only to reading entries', () => {
     const context = createSandbox();
@@ -256,6 +277,18 @@ test('LegacyExamListView fallback uses the same non-interactive unavailable stat
     assert.equal(elementsWithAction(pathOnlyListeningCard, 'pdf').length, 1);
     assert.equal(elementsWithAction(pathOnlyListeningCard, 'start').length, 1);
     assert.equal(unavailableStates(pathOnlyListeningCard).length, 0);
+});
+
+test('custom suite selection exposes one explicit selection action in both card renderers', () => {
+    const primaryContext = createSandbox();
+    vm.runInContext(examActionsSource, primaryContext, { filename: 'js/app/examActions.js' });
+    assertCustomSuiteSelectionCard(primaryContext.window.ExamListView.createExamCard(available, customSuiteOptions));
+
+    const legacyContext = createSandbox();
+    vm.runInContext(legacyViewSource, legacyContext, { filename: 'js/views/legacyViewBundle.js' });
+    const view = new legacyContext.window.LegacyExamListView({ supportsGenerate: false });
+    view._getCompletionStatus = () => null;
+    assertCustomSuiteSelectionCard(view._createExamElement(available, 0, customSuiteOptions));
 });
 
 function extractMainFallbackRenderer() {
