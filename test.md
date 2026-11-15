@@ -69,3 +69,4 @@
 | 2026-11-11 | 自选套题搜索状态 | 通过；`node developer/tests/js/customSuiteSearchMode.test.js` 断言搜索重绘仍携带自选草稿、保留选择按钮并刷新侧栏；确认/取消流程等待题库恢复全部筛选。 |
 | 2026-11-11 | 自选套题刷新恢复 | 通过；`node developer/tests/js/customSuiteReloadRecovery.test.js` 断言中断刷新会清除临时选题筛选并回到全部题库，且筛选状态下始终存在“返回全部题库”原子重置入口。 |
 | 2026-11-16 | 随机 P3 启动 | 通过；89 篇 P3 的数据脚本均可执行注册，且正文、题目组和答案键完整；`pdfLaunchGuards.test.js` 断言随机 HTML 启动复用已选题目定义，不再延迟后二次读取题库。 |
+| 2026-11-16 | 随机练习优先级 | 通过；`node developer/tests/js/randomPracticePriority.test.js` 断言未做高频 → 未做次高频 → 已做高频，且套题子篇会计为已做。 |

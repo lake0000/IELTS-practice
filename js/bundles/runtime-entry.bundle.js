@@ -2357,11 +2357,95 @@
         });
     }
 
+    function normalizeRandomPracticeFrequency(value) {
+        var raw = String(value || '').trim().toLowerCase();
+        if (['ultra-high', '超高频', 'high', '高频'].includes(raw)) return 'high';
+        if (['very-high', '次高频', 'medium', 'mid', '中频'].includes(raw)) return 'secondary';
+        if (['low', '低频'].includes(raw)) return 'low';
+        return 'other';
+    }
+
+    function addRandomPracticeExamId(target, value) {
+        var id = String(value || '').trim();
+        if (id) target.add(id);
+    }
+
+    function collectRandomPracticeExamIds(records) {
+        var practiced = new Set();
+        var addRecord = function (record) {
+            if (!record || typeof record !== 'object') return;
+            var metadata = record.metadata && typeof record.metadata === 'object' ? record.metadata : {};
+            var rawData = record.rawData && typeof record.rawData === 'object' ? record.rawData : {};
+            addRandomPracticeExamId(practiced, record.examId || record.dataKey);
+            addRandomPracticeExamId(practiced, metadata.examId || metadata.dataKey);
+            addRandomPracticeExamId(practiced, rawData.examId || rawData.dataKey);
+        };
+
+        (Array.isArray(records) ? records : []).forEach(function (record) {
+            addRecord(record);
+            var entries = Array.isArray(record && record.suiteEntrySummaries) && record.suiteEntrySummaries.length
+                ? record.suiteEntrySummaries
+                : (Array.isArray(record && record.suiteEntries) ? record.suiteEntries : []);
+            entries.forEach(addRecord);
+        });
+        return practiced;
+    }
+
+    async function loadRandomPracticeExamIds() {
+        if (!global.AppData || !global.AppData.practice
+            || typeof global.AppData.practice.list !== 'function') {
+            return new Set();
+        }
+        try {
+            return collectRandomPracticeExamIds(
+                await global.AppData.practice.list({ projection: 'light' })
+            );
+        } catch (error) {
+            // Practice history is a preference signal. A temporary read issue
+            // must never stop a random exercise from opening.
+            console.warn('[AppActions] 读取随机练习历史失败，改用频次优先:', error);
+            return new Set();
+        }
+    }
+
+    function getRandomPracticePriority(exam, practicedExamIds) {
+        var attempted = practicedExamIds && practicedExamIds.has(String(exam && exam.id || '').trim());
+        var frequency = normalizeRandomPracticeFrequency(exam && exam.frequency);
+        // Explicit learning order: 未做高频 > 未做次高频 > 已做高频.
+        // The remaining pools keep the same principle, then fall back to
+        // unknown-frequency articles only after labelled material is exhausted.
+        if (!attempted && frequency === 'high') return 0;
+        if (!attempted && frequency === 'secondary') return 1;
+        if (attempted && frequency === 'high') return 2;
+        if (!attempted && frequency === 'low') return 3;
+        if (attempted && frequency === 'secondary') return 4;
+        if (attempted && frequency === 'low') return 5;
+        return attempted ? 7 : 6;
+    }
+
+    function pickPriorityRandomExam(exams, practicedExamIds) {
+        var pool = Array.isArray(exams) ? exams.filter(Boolean) : [];
+        if (!pool.length) return null;
+        var bestPriority = Math.min.apply(null, pool.map(function (exam) {
+            return getRandomPracticePriority(exam, practicedExamIds);
+        }));
+        var bestPool = pool.filter(function (exam) {
+            return getRandomPracticePriority(exam, practicedExamIds) === bestPriority;
+        });
+        return bestPool[Math.floor(Math.random() * bestPool.length)] || null;
+    }
+
     async function startRandomPractice(category, type, filterMode, path) {
         var launchOptions = reserveRandomPracticePdfWindow();
         var list;
+        var practicedExamIds;
         try {
-            list = await global.resolveActiveLibraryIndex();
+            var loaded = await Promise.all([
+                global.resolveActiveLibraryIndex(),
+                loadRandomPracticeExamIds()
+            ]);
+            list = loaded[0];
+            practicedExamIds = loaded[1];
         } catch (error) {
             closeOwnedReservedPdfWindow(launchOptions);
             throw error;
@@ -2406,9 +2490,13 @@
             return;
         }
 
-        var randomExam = pool[Math.floor(Math.random() * pool.length)];
+        var randomExam = pickPriorityRandomExam(pool, practicedExamIds);
         if (typeof global.showMessage === 'function') {
-            global.showMessage('随机选择: ' + randomExam.title, 'info');
+            var priority = getRandomPracticePriority(randomExam, practicedExamIds);
+            var priorityLabel = priority === 0 ? '未做高频'
+                : (priority === 1 ? '未做次高频'
+                    : (priority === 2 ? '已做高频' : '后备池'));
+            global.showMessage('随机选择（' + priorityLabel + '）: ' + randomExam.title, 'info');
         }
 
         openExamWithFallback(randomExam, undefined, launchOptions);
