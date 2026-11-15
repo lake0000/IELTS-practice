@@ -554,9 +554,18 @@
         var launch = function () {
             try {
                 if (exam.hasHtml && global.app && typeof global.app.openExam === 'function') {
-                    global.app.openExam(exam.id, transferReservedWindowForHtml(launchOptions));
+                    // Random practice has already resolved this exact catalog
+                    // entry. Reuse it instead of looking the ID up again after
+                    // the delayed popup launch; a library refresh in that gap
+                    // could otherwise make a perfectly valid random P3 appear
+                    // to be missing and fail before the reading page opens.
+                    var htmlLaunchOptions = transferReservedWindowForHtml(launchOptions);
+                    htmlLaunchOptions.examDefinition = exam;
+                    global.app.openExam(exam.id, htmlLaunchOptions);
                 } else if (exam.hasHtml && typeof global.openExam === 'function') {
-                    global.openExam(exam.id, transferReservedWindowForHtml(launchOptions));
+                    var fallbackHtmlLaunchOptions = transferReservedWindowForHtml(launchOptions);
+                    fallbackHtmlLaunchOptions.examDefinition = exam;
+                    global.openExam(exam.id, fallbackHtmlLaunchOptions);
                 } else if (typeof global.viewPDF === 'function') {
                     global.viewPDF(exam.id, launchOptions);
                 } else {

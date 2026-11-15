@@ -1116,6 +1116,10 @@ async function testRandomPracticeReusesGestureWindowForHtmlSelection() {
     assert.strictEqual(harness.state.htmlLaunchOptions.reuseWindow, harness.popup.popup,
         'the HTML consumer must receive the gesture-created context through reuseWindow');
     assert.strictEqual(harness.state.htmlLaunchOptions.ownsReservedWindow, true);
+    assert.strictEqual(harness.state.htmlLaunchOptions.examDefinition, harness.exam,
+        'the random selection must pass its resolved catalog entry into the delayed HTML launch');
+    assert.strictEqual(harness.state.events.includes('resolve-view-index'), false,
+        'the delayed HTML launch must not re-read the library after choosing a random item');
     assert.strictEqual(harness.state.windowOpenCalls.length, 1,
         'the delayed HTML path must not attempt a second popup');
     assert.deepStrictEqual(harness.popup.state.navigationWrites, [
