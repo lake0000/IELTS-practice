@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.2-fix",
-  "buildId": "sha256:b5a22cf9fa25d45498c0945c35b398b90049399e77b492ef0afaf91f88701e3e",
+  "buildId": "sha256:13e9bd8b01b0599b22b7fe1645b3215169b833e89c58f8097cf52a1908bed612",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -183,6 +183,7 @@
     "assets/generated/reading-exams/p3-high-221.js",
     "assets/generated/reading-exams/p3-high-228.js",
     "assets/generated/reading-exams/p3-high-229.js",
+    "assets/generated/reading-exams/p3-high-254.js",
     "assets/generated/reading-exams/p3-high-32.js",
     "assets/generated/reading-exams/p3-high-89.js",
     "assets/generated/reading-exams/p3-low-07.js",
@@ -243,7 +244,6 @@
     "assets/generated/reading-exams/p3-medium-241.js",
     "assets/generated/reading-exams/p3-medium-244.js",
     "assets/generated/reading-exams/p3-medium-248.js",
-    "assets/generated/reading-exams/p3-medium-254.js",
     "assets/generated/reading-exams/p3-medium-66.js",
     "assets/generated/reading-explanations/p1-high-01.js",
     "assets/generated/reading-explanations/p1-high-05.js",
@@ -424,6 +424,7 @@
     "assets/generated/reading-explanations/p3-high-221.js",
     "assets/generated/reading-explanations/p3-high-228.js",
     "assets/generated/reading-explanations/p3-high-229.js",
+    "assets/generated/reading-explanations/p3-high-254.js",
     "assets/generated/reading-explanations/p3-high-32.js",
     "assets/generated/reading-explanations/p3-high-89.js",
     "assets/generated/reading-explanations/p3-low-07.js",
@@ -483,7 +484,6 @@
     "assets/generated/reading-explanations/p3-medium-241.js",
     "assets/generated/reading-explanations/p3-medium-244.js",
     "assets/generated/reading-explanations/p3-medium-248.js",
-    "assets/generated/reading-explanations/p3-medium-254.js",
     "assets/generated/reading-explanations/p3-medium-66.js"
   ],
   "identity": "sha256 of sorted path/content-hash pairs; normalized unstamped bundles, bootstrap sources, entry skeleton, styles, vendor, images and build recipes",
@@ -494,7 +494,7 @@
     },
     {
       "path": "assets/generated/reading-exams/manifest.js",
-      "sha256": "baa7b00816bbd3c7132af7e1e0e15233b64a509589c45115be5dd9f79a5ffd2d"
+      "sha256": "e8b6d22e06ff226181231533897877b302a479790af9639b1f11427fc7b22830"
     },
     {
       "path": "assets/generated/reading-exams/reading-practice-unified.html",
@@ -502,7 +502,7 @@
     },
     {
       "path": "assets/generated/reading-explanations/manifest.js",
-      "sha256": "f608b49bd91e26ba6d3237dcffd4ce5ebf87050d7d3a4c8712bf5c44280a60b1"
+      "sha256": "4ba448dbd6341efbf2171709bba05d4fba9040a253648edcf6bc74268879126b"
     },
     {
       "path": "assets/images/favicon.svg",
@@ -554,7 +554,7 @@
     },
     {
       "path": "js/bundles/core-foundation.bundle.js",
-      "sha256": "5417bdad7920e2fd83d0cd567b7c246397ccd723233f5a16338cc430538030c4"
+      "sha256": "957b652e9cb09348eddedf63c57c907a680d5e169d510edd95c45b89d2dd368c"
     },
     {
       "path": "js/bundles/diagnostics.bundle.js",

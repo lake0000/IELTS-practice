@@ -3,10 +3,10 @@
   if (!global.__READING_EXPLANATION_DATA__ || typeof global.__READING_EXPLANATION_DATA__.register !== 'function') {
     throw new Error('reading_explanation_registry_missing');
   }
-  global.__READING_EXPLANATION_DATA__.register('p3-medium-254', {
+  global.__READING_EXPLANATION_DATA__.register('p3-high-254', {
     schemaVersion: 'ReadingExplanationV1',
-    examId: 'p3-medium-254',
-    meta: { examId: 'p3-medium-254', title: 'The controversy about the origins of money 货币起源之争', category: 'P3', sourceDoc: '254. P3 - The controversy about the origins of money 亚当斯密与货币起源.pdf', noteType: '逐题精析', matchedTitle: 'The controversy about the origins of money' },
+    examId: 'p3-high-254',
+    meta: { examId: 'p3-high-254', title: 'The controversy about the origins of money 货币起源之争', category: 'P3', sourceDoc: '254. P3 - The controversy about the origins of money 亚当斯密与货币起源.pdf', noteType: '逐题精析', matchedTitle: 'The controversy about the origins of money' },
     passageNotes: [
       { label: 'Paragraph 1', text: 'Mitchell-Innes 在1913年质疑经济学关于货币和信贷的既有假设，尤其反对“货币出现前存在纯粹物物交换经济”的传统说法。' },
       { label: 'Paragraphs 2-3', text: '斯密认为物物交换受“双重需求巧合”限制，因此人们采用特定商品充当货币；货币既是交换媒介，也可储存财富并鼓励生产。' },

@@ -3,12 +3,12 @@
   if (!global.__READING_EXAM_DATA__ || typeof global.__READING_EXAM_DATA__.register !== 'function') {
     throw new Error('reading_exam_registry_missing');
   }
-  global.__READING_EXAM_DATA__.register('p3-medium-254', {
+  global.__READING_EXAM_DATA__.register('p3-high-254', {
     schemaVersion: 'ReadingExamSourceV1',
-    examId: 'p3-medium-254',
+    examId: 'p3-high-254',
     meta: {
       title: 'The controversy about the origins of money 货币起源之争',
-      category: 'P3', frequency: '未知频率', difficultyScore: 4.5,
+      category: 'P3', frequency: '高频', difficultyScore: 4.5,
       pdfFilename: '254. P3 - The controversy about the origins of money 亚当斯密与货币起源.pdf',
       legacyPath: 'ReadingPractice/PDF/',
       legacyFilename: '254. P3 - The controversy about the origins of money 亚当斯密与货币起源.pdf',

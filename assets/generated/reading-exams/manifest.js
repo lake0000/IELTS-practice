@@ -7381,13 +7381,13 @@
       ]
     }
   },
-  "p3-medium-254": {
-    "examId": "p3-medium-254",
-    "dataKey": "p3-medium-254",
-    "script": "./p3-medium-254.js",
+  "p3-high-254": {
+    "examId": "p3-high-254",
+    "dataKey": "p3-high-254",
+    "script": "./p3-high-254.js",
     "title": "The controversy about the origins of money 货币起源之争",
     "category": "P3",
-    "frequency": "未知频率",
+    "frequency": "高频",
     "difficultyScore": 4.5,
     "path": "",
     "filename": "",
