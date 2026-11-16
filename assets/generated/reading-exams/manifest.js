@@ -7381,6 +7381,33 @@
       ]
     }
   },
+  "p3-medium-254": {
+    "examId": "p3-medium-254",
+    "dataKey": "p3-medium-254",
+    "script": "./p3-medium-254.js",
+    "title": "The controversy about the origins of money 货币起源之争",
+    "category": "P3",
+    "frequency": "未知频率",
+    "difficultyScore": 4.5,
+    "path": "",
+    "filename": "",
+    "hasHtml": true,
+    "hasPdf": false,
+    "pdfFilename": "",
+    "sourceKind": "generated-reading",
+    "zyzPassageId": "passage.b011.p3-254.origins-of-money",
+    "frequencyMonth": "2026-11",
+    "questionTypes": [
+      "multiple-choice",
+      "summary-completion",
+      "yes-no-not-given"
+    ],
+    "questionTypeDetails": {
+      "multiple-choice": ["single_choice"],
+      "summary-completion": ["text_entry"],
+      "yes-no-not-given": ["single_choice"]
+    }
+  },
   "p1-medium-249": {
     "examId": "p1-medium-249",
     "dataKey": "p1-medium-249",

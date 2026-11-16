@@ -1785,6 +1785,14 @@
     "sourceDoc": "221. P3 - The Animal Connection 动物联结.pdf",
     "matchedTitle": "The Animal Connection 动物联结"
   },
+  "p3-medium-254": {
+    "examId": "p3-medium-254",
+    "dataKey": "p3-medium-254",
+    "script": "../reading-explanations/p3-medium-254.js",
+    "title": "The controversy about the origins of money 货币起源之争",
+    "sourceDoc": "254. P3 - The controversy about the origins of money 亚当斯密与货币起源.pdf",
+    "matchedTitle": "The controversy about the origins of money"
+  },
   "p2-high-239": {
     "examId": "p2-high-239",
     "dataKey": "p2-high-239",

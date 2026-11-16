@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "appVersion": "0.6.2-fix",
-  "buildId": "sha256:79637cd64e8c1f6fd687ec845ef542ebcef861a0c61447cb22faa3d92a7ce48c",
+  "buildId": "sha256:b5a22cf9fa25d45498c0945c35b398b90049399e77b492ef0afaf91f88701e3e",
   "mappingPath": "assets/generated/diagnostics/build-manifest.json",
   "readingResources": [
     "assets/generated/reading-exams/p1-high-01.js",
@@ -243,6 +243,7 @@
     "assets/generated/reading-exams/p3-medium-241.js",
     "assets/generated/reading-exams/p3-medium-244.js",
     "assets/generated/reading-exams/p3-medium-248.js",
+    "assets/generated/reading-exams/p3-medium-254.js",
     "assets/generated/reading-exams/p3-medium-66.js",
     "assets/generated/reading-explanations/p1-high-01.js",
     "assets/generated/reading-explanations/p1-high-05.js",
@@ -482,6 +483,7 @@
     "assets/generated/reading-explanations/p3-medium-241.js",
     "assets/generated/reading-explanations/p3-medium-244.js",
     "assets/generated/reading-explanations/p3-medium-248.js",
+    "assets/generated/reading-explanations/p3-medium-254.js",
     "assets/generated/reading-explanations/p3-medium-66.js"
   ],
   "identity": "sha256 of sorted path/content-hash pairs; normalized unstamped bundles, bootstrap sources, entry skeleton, styles, vendor, images and build recipes",
@@ -492,7 +494,7 @@
     },
     {
       "path": "assets/generated/reading-exams/manifest.js",
-      "sha256": "258960f845ef58aabb2ee0b04d01f1bf26e3b59bd7254d705a2a11802c3eb39b"
+      "sha256": "baa7b00816bbd3c7132af7e1e0e15233b64a509589c45115be5dd9f79a5ffd2d"
     },
     {
       "path": "assets/generated/reading-exams/reading-practice-unified.html",
@@ -500,7 +502,7 @@
     },
     {
       "path": "assets/generated/reading-explanations/manifest.js",
-      "sha256": "de8e8448d7839e387bad8d26322b055b7acb93291f42b617040b96c951734bb6"
+      "sha256": "f608b49bd91e26ba6d3237dcffd4ce5ebf87050d7d3a4c8712bf5c44280a60b1"
     },
     {
       "path": "assets/images/favicon.svg",
@@ -552,7 +554,7 @@
     },
     {
       "path": "js/bundles/core-foundation.bundle.js",
-      "sha256": "8bd140860d6bff8d19eecf0c1092a6244d3d3cb419fa2fb60fe18d833916d44f"
+      "sha256": "5417bdad7920e2fd83d0cd567b7c246397ccd723233f5a16338cc430538030c4"
     },
     {
       "path": "js/bundles/diagnostics.bundle.js",
@@ -820,37 +822,37 @@
       {
         "source": "assets/generated/reading-exams/manifest.js",
         "startLine": 15464,
-        "endLine": 23104,
+        "endLine": 23131,
         "sourceStartLine": 1
       },
       {
         "source": "js/runtime/readingExamRegistry.js",
-        "startLine": 23108,
-        "endLine": 23145,
+        "startLine": 23135,
+        "endLine": 23172,
         "sourceStartLine": 1
       },
       {
         "source": "js/runtime/readingExplanationRegistry.js",
-        "startLine": 23149,
-        "endLine": 23186,
+        "startLine": 23176,
+        "endLine": 23213,
         "sourceStartLine": 1
       },
       {
         "source": "js/app/state-service.js",
-        "startLine": 23190,
-        "endLine": 23856,
+        "startLine": 23217,
+        "endLine": 23883,
         "sourceStartLine": 1
       },
       {
         "source": "js/services/libraryDiscovery.js",
-        "startLine": 23860,
-        "endLine": 24575,
+        "startLine": 23887,
+        "endLine": 24602,
         "sourceStartLine": 1
       },
       {
         "source": "js/services/libraryManager.js",
-        "startLine": 24579,
-        "endLine": 26175,
+        "startLine": 24606,
+        "endLine": 26202,
         "sourceStartLine": 1
       }
     ],

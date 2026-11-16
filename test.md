@@ -70,3 +70,4 @@
 | 2026-11-11 | 自选套题刷新恢复 | 通过；`node developer/tests/js/customSuiteReloadRecovery.test.js` 断言中断刷新会清除临时选题筛选并回到全部题库，且筛选状态下始终存在“返回全部题库”原子重置入口。 |
 | 2026-11-16 | 随机 P3 启动 | 通过；89 篇 P3 的数据脚本均可执行注册，且正文、题目组和答案键完整；`pdfLaunchGuards.test.js` 断言随机 HTML 启动复用已选题目定义，不再延迟后二次读取题库。 |
 | 2026-11-16 | 随机练习优先级 | 通过；`node developer/tests/js/randomPracticePriority.test.js` 断言未做高频 → 未做次高频 → 已做高频，套题子篇会计为已做；历史旧 ID 会先按唯一同名标题、再按题库别名识别为已做。 |
+| 2026-11-16 | 新增 P3 货币起源之争 | 通过；Word 正文与 PDF 五页解析视觉核对后录入 14 题与答案键；`node --check`（题目/解析脚本）、`integrationContent.test.js`、`readingCatalogIdentity.test.js` 及 bundles `--check` 均通过。 |
