@@ -794,8 +794,33 @@
         if (id) target.add(id);
     }
 
-    function collectRandomPracticeExamIds(records) {
+    function normalizeRandomPracticeTitle(value) {
+        return String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function randomPracticeRecordTitle(record) {
+        var metadata = record && record.metadata && typeof record.metadata === 'object' ? record.metadata : {};
+        return normalizeRandomPracticeTitle(record && (record.title || record.examTitle) || metadata.examTitle);
+    }
+
+    function buildRandomPracticeTitleIds(catalogExams) {
+        var titles = new Map();
+        (Array.isArray(catalogExams) ? catalogExams : []).forEach(function (exam) {
+            var title = randomPracticeRecordTitle(exam);
+            var id = String(exam && exam.id || '').trim();
+            if (!title || !id) return;
+            // Identical titles can occasionally denote separate articles. Do
+            // not guess in that case; ID and BrowseLearningState resolution
+            // below remain available for those records.
+            if (!titles.has(title)) titles.set(title, id);
+            else if (titles.get(title) !== id) titles.set(title, null);
+        });
+        return titles;
+    }
+
+    function collectRandomPracticeExamIds(records, catalogExams) {
         var practiced = new Set();
+        var titleIds = buildRandomPracticeTitleIds(catalogExams);
         var addRecord = function (record) {
             if (!record || typeof record !== 'object') return;
             var metadata = record.metadata && typeof record.metadata === 'object' ? record.metadata : {};
@@ -803,6 +828,12 @@
             addRandomPracticeExamId(practiced, record.examId || record.dataKey);
             addRandomPracticeExamId(practiced, metadata.examId || metadata.dataKey);
             addRandomPracticeExamId(practiced, rawData.examId || rawData.dataKey);
+            // Imports before the library integration can carry an old exam
+            // ID but preserve the passage title. A unique current title is a
+            // stable enough migration alias and stops it being re-labelled as
+            // "未做过" by random practice.
+            var currentId = titleIds.get(randomPracticeRecordTitle(record));
+            if (currentId) addRandomPracticeExamId(practiced, currentId);
         };
 
         (Array.isArray(records) ? records : []).forEach(function (record) {
@@ -812,23 +843,44 @@
                 : (Array.isArray(record && record.suiteEntries) ? record.suiteEntries : []);
             entries.forEach(addRecord);
         });
+
+        // The current catalog occasionally supersedes an older stable ID for
+        // the same passage. Use the same alias-aware completion resolver as
+        // the browse history, so a previously finished article is not treated
+        // as new merely because its ID changed during an integration update.
+        if (Array.isArray(catalogExams)
+            && global.BrowseLearningState
+            && typeof global.BrowseLearningState.buildIndex === 'function'
+            && typeof global.BrowseLearningState.completionIdentity === 'function') {
+            try {
+                var completionIndex = global.BrowseLearningState.buildIndex(records, {
+                    exams: catalogExams
+                });
+                catalogExams.forEach(function (exam) {
+                    var key = global.BrowseLearningState.completionIdentity(exam, true);
+                    if (key && completionIndex.has(key)) {
+                        addRandomPracticeExamId(practiced, exam.id);
+                    }
+                });
+            } catch (error) {
+                console.warn('[AppActions] 随机练习历史别名匹配失败，保留 ID 匹配:', error);
+            }
+        }
         return practiced;
     }
 
-    async function loadRandomPracticeExamIds() {
+    async function loadRandomPracticeRecords() {
         if (!global.AppData || !global.AppData.practice
             || typeof global.AppData.practice.list !== 'function') {
-            return new Set();
+            return [];
         }
         try {
-            return collectRandomPracticeExamIds(
-                await global.AppData.practice.list({ projection: 'light' })
-            );
+            return await global.AppData.practice.list({ projection: 'light' });
         } catch (error) {
             // Practice history is a preference signal. A temporary read issue
             // must never stop a random exercise from opening.
             console.warn('[AppActions] 读取随机练习历史失败，改用频次优先:', error);
-            return new Set();
+            return [];
         }
     }
 
@@ -866,10 +918,10 @@
         try {
             var loaded = await Promise.all([
                 global.resolveActiveLibraryIndex(),
-                loadRandomPracticeExamIds()
+                loadRandomPracticeRecords()
             ]);
             list = loaded[0];
-            practicedExamIds = loaded[1];
+            practicedExamIds = collectRandomPracticeExamIds(loaded[1], list);
         } catch (error) {
             closeOwnedReservedPdfWindow(launchOptions);
             throw error;

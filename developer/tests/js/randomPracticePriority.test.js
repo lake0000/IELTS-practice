@@ -34,6 +34,28 @@ assert.equal(sandbox.pickPriorityRandomExam(catalog, practiced).id, 'high-new');
 assert.equal(sandbox.pickPriorityRandomExam(catalog.slice(1), practiced).id, 'secondary-new');
 assert.equal(sandbox.pickPriorityRandomExam([catalog[2], catalog[3]], practiced).id, 'high-done');
 
+const renamedCatalog = [{ id: 'new-id', type: 'reading', title: 'Same passage' }];
+sandbox.global = {
+    BrowseLearningState: {
+        completionIdentity(exam) { return 'key:' + exam.id; },
+        buildIndex(records) {
+            assert.equal(records[0].title, 'Same passage');
+            return new Map([['key:new-id', { percentage: 80 }]]);
+        }
+    }
+};
+const reconciled = sandbox.collectRandomPracticeExamIds([
+    { examId: 'old-id', title: 'Same passage' }
+], renamedCatalog);
+assert.equal(reconciled.has('new-id'), true, 'alias-aware history must treat a renamed catalog ID as practiced');
+
+sandbox.global = {};
+const titleReconciled = sandbox.collectRandomPracticeExamIds([
+    { examId: 'legacy-carbon-id', title: 'Carbon footprints' }
+], [{ id: 'current-carbon-id', type: 'reading', title: 'Carbon footprints' }]);
+assert.equal(titleReconciled.has('current-carbon-id'), true,
+    'unique historical titles must reconcile even when the old ID is absent from the current catalog');
+
 process.stdout.write(JSON.stringify({
     status: 'pass',
     detail: 'random practice prioritizes new high, then new secondary-high, then attempted high; suite entries count as practiced'
